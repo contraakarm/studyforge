@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyForge</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#070909">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StudyForge">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="author" content="cont">
+  <script src="guard.js"></script>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="vendor/tailwind.js"></script>
+  <style type="text/tailwindcss">
+    /* StudyForge "mint on black" theme: every indigo-* utility becomes the mint accent */
+    @theme {
+      --color-indigo-50: #ecfdf7; --color-indigo-100: #cdfbec; --color-indigo-200: #9ef5da;
+      --color-indigo-300: #6ee9c6; --color-indigo-400: #43d6b0; --color-indigo-500: #22bb96;
+      --color-indigo-600: #16977a; --color-indigo-700: #157863; --color-indigo-800: #155f50;
+      --color-indigo-900: #144e43; --color-indigo-950: #052e27;
+      --color-fuchsia-500: #0f766e;
+    }
+  </style>
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/katex/contrib/mhchem.min.js"></script>
+  <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="features.js"></script>
+  <script defer src="photos.js"></script>
+  <script defer src="figures.js"></script>
+  <script defer src="lessons.js"></script>
+  <script src="auth.js"></script>
+  <script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</head>
+<body class="bg-[#070909] text-slate-200 antialiased h-screen overflow-hidden overflow-x-hidden select-none">
+<div id="app" class="h-full flex">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="w-60 shrink-0 flex flex-col">
+    <div class="flex items-center gap-2.5 px-4 h-16 shrink-0">
+      <span class="sf-logo w-8 h-8 text-sm">SF</span>
+      <span class="brand-name font-semibold tracking-tight text-white">StudyForge</span>
+    </div>
+    <div class="side-label">Ana menü</div>
+    <nav id="tabs" class="flex flex-col gap-0.5 px-2 text-sm whitespace-nowrap">
+      <button data-tab="library" class="tab"><span class="ti">📚</span> <span class="tl">Kütüphane</span><span class="tls">Kütüphane</span></button>
+      <button data-tab="lesson" class="tab"><span class="ti">📖</span> <span class="tl">Konu Anlatımı</span><span class="tls">Anlatım</span></button>
+      <button data-tab="cards" class="tab"><span class="ti">🧠</span> <span class="tl">Flashcards</span><span class="tls">Flashcards</span></button>
+      <button data-tab="practice" class="tab"><span class="ti">🧮</span> <span class="tl">Pratik</span><span class="tls">Pratik</span></button>
+      <button data-tab="exam" class="tab"><span class="ti">📝</span> <span class="tl">Sınav</span><span class="tls">Sınav</span></button>
+      <button data-tab="tools" class="tab"><span class="ti">🧰</span> <span class="tl">Araçlar</span><span class="tls">Araçlar</span></button>
+      <button data-tab="bridge" class="tab"><span class="ti">🤖</span> <span class="tl">AI Köprüsü</span><span class="tls">AI</span></button>
+      <button data-tab="export" class="tab"><span class="ti">📄</span> <span class="tl">PDF</span><span class="tls">PDF</span></button>
+    </nav>
+    <div class="side-label mt-5">Derslerim</div>
+    <div id="sideCourses" class="px-2 grid gap-0.5 text-sm overflow-auto min-h-0"></div>
+    <div class="mt-auto p-3">
+      <div class="side-credit">Created by <span class="font-semibold text-slate-300">cont</span></div>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+  <!-- Top bar -->
+  <header id="topbar" class="flex items-center gap-4 px-6 h-16 shrink-0">
+    <span class="mobile-only sf-logo w-8 h-8 text-sm shrink-0">SF</span>
+    <div class="min-w-0 desktop-only flex-col leading-tight" style="display:flex">
+      <h1 id="pageTitle" class="text-[1.35rem] font-medium tracking-tight text-white truncate">Kütüphane</h1>
+      <p id="greet" class="text-xs text-slate-500 truncate"></p>
+    </div>
+    <div id="searchWrap" class="ml-auto relative w-80">
+      <input id="search" type="search" placeholder="Ara: formül, kavram, soru…  (⌘K)"
+             class="w-full bg-white/[.04] border border-white/[.08] rounded-xl pl-9 pr-3 py-2 text-sm outline-none focus:border-indigo-400 select-text">
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">⌕</span>
+      <div id="searchResults" class="hidden absolute right-0 mt-2 w-[30rem] max-h-[70vh] overflow-auto rounded-xl border border-white/10 bg-[#111615] shadow-2xl z-40"></div>
+    </div>
+    <div id="datePill" class="desktop-only items-center gap-2 text-[11px] font-medium tracking-wide text-slate-300 px-3 py-1.5 rounded-full border border-white/[.08] bg-white/[.03]" style="display:flex"><span class="live-dot"></span><span id="dateText"></span></div>
+    <div class="relative">
+      <button id="userBtn" class="flex items-center gap-2 text-sm pl-1 pr-3 py-1 rounded-full bg-white/[.04] hover:bg-white/[.08] border border-white/[.08]">
+        <span id="userAvatar" class="grid place-items-center w-7 h-7 rounded-full bg-indigo-400 text-[#04130f] text-xs font-bold">?</span>
+        <span id="userName" class="max-w-[8rem] truncate">…</span>
+      </button>
+      <div id="userMenu" class="hidden absolute right-0 mt-2 w-56 rounded-xl border border-white/10 bg-[#111615] shadow-2xl z-50 p-1 text-sm">
+        <div id="userRole" class="px-3 py-2 text-xs text-slate-400"></div>
+        <button id="openAdmin" class="hidden w-full text-left px-3 py-2 rounded-lg hover:bg-white/5">🛡️ Yönetici Paneli</button>
+        <button id="openKey" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5">🤖 Gemini anahtarım</button>
+        <button id="openPw" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5">🔑 Şifremi değiştir</button>
+        <button id="doLogout" class="w-full text-left px-3 py-2 rounded-lg hover:bg-white/5 text-rose-300">⎋ Çıkış yap</button>
+        <div class="px-3 pt-2 pb-1 mt-1 border-t border-white/5 text-[11px] text-slate-500">Created by <span class="font-semibold text-slate-300">cont</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 min-h-0">
+    <!-- LIBRARY -->
+    <section id="tab-library" class="tabpane h-full flex">
+      <aside class="w-72 shrink-0 border-r border-white/5 flex flex-col">
+        <div class="p-3 flex gap-2">
+          <button id="btnUpload" class="btn-primary flex-1">⬆︎ PDF / Foto Yükle</button>
+          <button id="btnNewCourse" class="admin-only btn-ghost" title="Yeni ders klasörü">＋ Ders</button>
+        </div>
+        <div id="courseTree" class="flex-1 overflow-auto px-2 pb-4 text-sm"></div>
+      </aside>
+      <div id="topicView" class="flex-1 overflow-auto p-8"></div>
+    </section>
+
+    <!-- FLASHCARDS -->
+    <section id="tab-lesson" class="tabpane h-full overflow-auto p-4 md:p-8 hidden"><div id="lessonView"></div></section>
+    <section id="tab-cards" class="tabpane h-full overflow-auto p-8 hidden">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center gap-3 mb-5">
+          <select id="cardTopic" class="field max-w-full"></select>
+          <label class="text-sm text-slate-400 flex items-center gap-2"><input type="checkbox" id="cardDue"> Sadece tekrar gerekenler</label>
+          <button id="cardShuffle" class="btn-ghost ml-auto">🔀 Karıştır (S)</button>
+          <button id="cardAddToggle" class="admin-only btn-ghost">＋ Kart</button>
+        </div>
+        <form id="cardAdd" class="admin-only hidden mb-5 card p-4 grid gap-2">
+          <input name="front" class="field" placeholder="Ön yüz: soru / kavram" required>
+          <input name="back_latex" class="field font-mono" placeholder="Arka yüz formül (LaTeX), ör. v = v_0 + at">
+          <input name="back_text" class="field" placeholder="Açıklama">
+          <button class="btn-primary justify-self-start">Kaydet</button>
+        </form>
+        <div class="flex justify-between text-xs text-slate-400 mb-2"><span id="cardCounter"></span><span id="cardBox"></span></div>
+        <div class="h-1.5 rounded bg-white/5 mb-6 overflow-hidden"><div id="cardProgress" class="h-full bg-indigo-500 transition-all" style="width:0"></div></div>
+        <div id="flashcard" class="flip-wrap">
+          <div class="flip-inner">
+            <div class="flip-face front"><div class="text-xs uppercase tracking-widest text-indigo-300 mb-4" id="cardTopicLabel"></div><div id="cardFront" class="text-2xl font-semibold text-white text-center"></div><div class="absolute bottom-4 text-xs text-slate-500">Çevirmek için Boşluk</div></div>
+            <div class="flip-face back"><div id="cardBackLatex" class="text-xl text-white"></div><div id="cardBackText" class="text-slate-300 text-center mt-4"></div></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3 mt-6">
+          <button data-grade="0" class="grade bg-rose-500/15 text-rose-300 border-rose-500/30">1 · Bilmiyorum</button>
+          <button data-grade="1" class="grade bg-amber-500/15 text-amber-300 border-amber-500/30">2 · Zor</button>
+          <button data-grade="2" class="grade bg-emerald-500/15 text-emerald-300 border-emerald-500/30">3 · Biliyorum</button>
+        </div>
+        <p class="desktop-only text-center text-xs text-slate-500 mt-5">Kısayollar: <kbd>Boşluk</kbd>/<kbd>Enter</kbd> çevir · <kbd>←</kbd> <kbd>→</kbd> gezin · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> değerlendir · <kbd>S</kbd> karıştır</p>
+      </div>
+    </section>
+
+    <!-- PRACTICE -->
+    <section id="tab-practice" class="tabpane h-full hidden flex">
+      <aside class="w-80 shrink-0 border-r border-white/5 flex flex-col">
+        <div class="p-3 grid gap-2">
+          <select id="probTopic" class="field w-full"></select>
+          <details id="genBox" class="card px-3 py-2">
+            <summary class="cursor-pointer text-sm font-semibold text-indigo-200">⚡ Yeni soru üret (çevrimdışı)</summary>
+            <div class="grid gap-2 mt-2">
+              <select id="genCourse" class="field text-xs">
+                <option value="Physics 1">🧲 Physics 1</option><option value="General Chemistry 1">⚗️ General Chemistry 1</option><option value="Calculus 1">📐 Calculus 1</option>
+              </select>
+              <select id="genKey" class="field text-xs"></select>
+              <div class="flex gap-2"><input id="genCount" type="number" min="1" max="20" value="5" class="field w-16 text-xs"><button id="genGo" class="btn-primary flex-1 text-xs">Üret</button></div>
+            </div>
+          </details>
+        </div>
+        <div id="probList" class="flex-1 overflow-auto px-2 pb-4 text-sm"></div>
+        <div class="p-3 border-t border-white/5">
+          <div class="text-xs font-semibold text-slate-400 mb-2">⌨︎ Casio fx-82MS çevirici</div>
+          <input id="casioExpr" class="field w-full font-mono text-xs select-text" placeholder="ör. 26/(50/100.09*56.08)*100">
+          <div id="casioOut" class="mt-2 text-xs"></div>
+        </div>
+      </aside>
+      <div id="probView" class="flex-1 overflow-auto p-8"></div>
+    </section>
+
+    <!-- EXAM -->
+    <section id="tab-exam" class="tabpane h-full overflow-auto p-8 hidden">
+      <div id="examSetup" class="max-w-4xl mx-auto grid grid-cols-[1fr_18rem] gap-6">
+        <div class="card p-5">
+          <h2 class="text-lg font-semibold text-white">Sınav simülasyonu</h2>
+          <p class="text-sm text-slate-400 mb-4">Seçili konulardaki sayısal sorulardan süreli bir sınav oluşturur. Cevabını sayı olarak yaz (ör. 34.6 veya 8.36e23); %2 tolerans ile puanlanır, sonunda her sorunun adım adım çözümü ve Casio tuşları gösterilir.</p>
+          <div id="examTree" class="grid gap-3"></div>
+        </div>
+        <div class="card p-5 grid gap-3 self-start">
+          <label class="text-sm">Soru sayısı <input id="exCount" type="number" min="1" max="40" value="8" class="field w-full mt-1"></label>
+          <label class="text-sm">Süre (dakika) <input id="exMinutes" type="number" min="1" max="240" value="30" class="field w-full mt-1"></label>
+          <label class="text-sm">Yeni üretilmiş soru ekle <input id="exFresh" type="number" min="0" max="20" value="3" class="field w-full mt-1"></label>
+          <button id="examStart" class="btn-primary">▶ Sınavı başlat</button>
+          <div id="examHistory" class="text-xs text-slate-400"></div>
+        </div>
+      </div>
+      <div id="examRun" class="hidden max-w-4xl mx-auto"></div>
+    </section>
+
+    <!-- TOOLS -->
+    <section id="tab-tools" class="tabpane h-full overflow-auto p-6 hidden">
+      <div class="grid grid-cols-[1fr_22rem] gap-6 max-w-[90rem] mx-auto">
+        <div class="card p-4 flex flex-col">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <h2 class="text-lg font-semibold text-white">📈 İnteraktif grafik</h2>
+            <select id="gPreset" class="field text-xs ml-auto">
+              <option value="">Hazır grafikler…</option>
+              <option value="proj">Fizik: eğik atış yörüngesi y(x)</option>
+              <option value="kin">Fizik: x(t), v(t) sabit ivme</option>
+              <option value="decay">Kimya: 1. derece tepkime [A](t)</option>
+              <option value="gas">Kimya: ideal gaz P(V) (Boyle)</option>
+              <option value="trig">Matematik: sin, cos ve türevi</option>
+              <option value="poly">Matematik: kübik + teğet doğrusu</option>
+            </select>
+            <button id="gReset" class="btn-xs">⟲ Görünümü sıfırla</button>
+          </div>
+          <div id="gFuncs" class="grid gap-2"></div>
+          <div class="grid grid-cols-3 gap-3 my-3" id="gSliders"></div>
+          <div id="graphBox" class="relative flex-1 min-h-[26rem] rounded-xl overflow-hidden border border-white/10 bg-[#090c0b]">
+            <canvas id="graph" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+            <div id="gReadout" class="absolute left-3 bottom-2 text-xs font-mono text-slate-400"></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">x değişkenini ve a, b, c kaydırıcılarını kullan. Fonksiyonlar: sin cos tan asin acos atan sqrt ln log exp abs, pi, e · Fare tekerleği ile yakınlaş, sürükleyerek kaydır.</p>
+        </div>
+        <div class="card p-4 self-start">
+          <h2 class="text-lg font-semibold text-white mb-3">🔁 Birim dönüştürücü</h2>
+          <select id="uCat" class="field w-full mb-3"></select>
+          <div class="keep-cols grid grid-cols-[1fr_auto] gap-2 items-center">
+            <input id="uVal" class="field font-mono select-text" value="1">
+            <select id="uFrom" class="field"></select>
+          </div>
+          <button id="uSwap" class="btn-xs my-2">⇅ Değiştir</button>
+          <div class="keep-cols grid grid-cols-[1fr_auto] gap-2 items-center">
+            <div id="uOut" class="lcd text-left">–</div>
+            <select id="uTo" class="field"></select>
+          </div>
+          <div id="uAll" class="mt-4 grid gap-1 text-xs text-slate-300 font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI BRIDGE -->
+    <section id="tab-bridge" class="tabpane h-full overflow-auto p-8 hidden">
+      <div class="max-w-6xl mx-auto grid grid-cols-2 gap-6">
+        <div class="card p-5 flex flex-col gap-3">
+          <h2 class="text-lg font-semibold text-white">1 · Soru Üretme İstemini Kopyala</h2>
+          <p class="text-sm text-slate-400">Slaytın temizlenmiş metni + JSON formatı tek bir isteme dönüşür. Ücretsiz bir sohbet yapay zekasına (ChatGPT, Claude, Gemini…) yapıştır; API anahtarı gerekmez.</p>
+          <div class="flex flex-wrap gap-2">
+            <select id="brTopic" class="field flex-1 min-w-0"></select>
+            <select id="brSlide" class="field flex-1"></select>
+            <input id="brN" type="number" min="1" max="15" value="5" class="field w-20" title="Soru sayısı">
+          </div>
+          <textarea id="brPrompt" class="field font-mono text-xs h-80 select-text" readonly></textarea>
+          <button id="brCopy" class="btn-primary self-start">📋 Soru Üretme İstemini Kopyala</button>
+        </div>
+        <div class="admin-only card p-5 flex flex-col gap-3">
+          <h2 class="text-lg font-semibold text-white">2 · Soru Paketi İçe Aktar</h2>
+          <p class="text-sm text-slate-400">Yapay zekanın döndürdüğü JSON'u buraya yapıştır veya .json dosyası seç. Sorular <b>Pratik</b>, kartlar <b>Flashcards</b> sekmesine eklenir; Casio tuş sıraları otomatik üretilir.</p>
+          <select id="imTopic" class="field"></select>
+          <textarea id="imJson" class="field font-mono text-xs h-72 select-text" placeholder='{"flashcards":[...], "problems":[...]}'></textarea>
+          <div class="flex gap-2 items-center">
+            <button id="imGo" class="btn-primary">📥 Soru Paketi İçe Aktar</button>
+            <label class="btn-ghost cursor-pointer">📂 .json seç<input id="imFile" type="file" accept=".json,.txt" class="hidden"></label>
+          </div>
+          <div id="imResult" class="text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section id="tab-export" class="tabpane h-full overflow-auto p-8 hidden">
+      <div class="max-w-4xl mx-auto grid grid-cols-[1fr_20rem] gap-6">
+        <div class="card p-5">
+          <h2 class="text-lg font-semibold text-white mb-1">Konuları seç</h2>
+          <p class="text-sm text-slate-400 mb-4">Seçilen konuların tüm kritik formülleri, tanım/yasaları ve örnek çözümleri tek PDF'e dönüşür.</p>
+          <div id="exTree" class="grid gap-4"></div>
+        </div>
+        <div class="card p-5 flex flex-col gap-4 self-start">
+          <div>
+            <div class="text-sm font-semibold mb-2">Sayfa formatı</div>
+            <label class="radio"><input type="radio" name="page" value="ipad" checked> iPad 11″ (3:4 dikey)</label>
+            <label class="radio"><input type="radio" name="page" value="a4"> A4</label>
+          </div>
+          <label class="radio"><input type="checkbox" id="exProblems" checked> Örnek çözümleri ekle (Casio tuşlarıyla)</label>
+          <div class="rounded-lg border border-dashed border-white/15 p-3 text-xs text-slate-400">
+            <div class="flex gap-2"><div class="flex-1 h-20 rounded bg-white/10"></div><div class="w-8 h-20 rounded bg-indigo-500/20 border border-indigo-400/40"></div></div>
+            <div class="h-4 mt-2 rounded bg-indigo-500/20 border border-indigo-400/40"></div>
+            <p class="mt-2">Sağda ve altta Apple Pencil ile not almak için çizgili geniş boşluk bırakılır.</p>
+          </div>
+          <button id="exGo" class="btn-primary">📄 PDF Oluştur</button>
+          <div id="exResult" class="text-sm"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+</div>
+
+<!-- Upload modal -->
+<div id="uploadModal" class="hidden fixed inset-0 bg-black/60 grid place-items-center z-50">
+  <form id="uploadForm" class="card w-[30rem] max-w-[calc(100vw-1.5rem)] p-6 grid gap-3">
+    <h3 class="text-lg font-semibold text-white">Ders dokümanı veya fotoğraf yükle</h3>
+    <p class="text-xs text-slate-400 -mt-1">Birden fazla fotoğraf seçersen hepsi tek konu olur.</p>
+    <p class="member-only hidden text-xs text-amber-300 -mt-1">🔒 Yüklediklerini sadece sen görürsün.</p>
+    <p id="upUsage" class="member-only hidden text-xs text-slate-400 -mt-1"></p>
+    <div class="text-xs text-sky-200/90 bg-sky-500/10 border border-sky-400/20 rounded-lg px-3 py-2 leading-relaxed">
+      💡 Yapay zekâ konuyu bulur, formül ve tanımları çıkarır, zorluğa göre çözümlü soru üretir.<br>
+      ⏳ Okuma <b>1-3 dakika</b> sürebilir, bu sırada <b>sayfayı kapatma</b>.<br>
+      📸 Tahtayı <b>yakından ve karşıdan (düz açıyla)</b> çek; ışık yansımasız, yazı net olsun.
+    </div>
+    <label id="drop" class="border-2 border-dashed border-white/15 rounded-xl p-8 text-center text-slate-400 cursor-pointer hover:border-indigo-400">
+      <input id="upFile" type="file" multiple accept=".pdf,.pptx,.docx,.md,.txt,image/*,.heic,.heif" class="hidden">
+      <div class="text-3xl mb-2">📄</div><div id="upName">PDF / PPTX / DOCX ya da tahta fotoğrafları (JPG, PNG, HEIC) sürükle veya tıkla</div>
+    </label>
+    <input id="upCourse" class="field select-text" list="courseNames" placeholder="Ders (ör. Physics 1)" required>
+    <datalist id="courseNames"></datalist>
+    <input id="upTitle" class="field select-text" placeholder="Konu başlığı (boş = otomatik)">
+    <div class="flex gap-2 justify-end">
+      <button type="button" id="upCancel" class="btn-ghost">Vazgeç</button>
+      <button id="upGo" class="btn-primary">Ayrıştır ve Kaydet</button>
+    </div>
+    <div id="upStatus" class="text-sm text-slate-400"></div>
+  </form>
+</div>
+
+<div id="credit" class="fixed bottom-2 right-3 z-40 pointer-events-none text-[11px] tracking-wide text-slate-500/80">Created by <span class="font-semibold text-slate-300/90">cont</span></div>
+
+<div id="dropOverlay" class="hidden fixed inset-0 z-[60] bg-[#03120e]/85 backdrop-blur grid place-items-center pointer-events-none">
+  <div class="text-center"><div class="text-6xl mb-4">📥</div><div class="text-2xl font-semibold text-white">PDF'leri veya fotoğrafları bırak</div><div class="text-slate-300 mt-1">Ders adı dosya adından tahmin edilir (phys / chem / math), yoksa açık dersine eklenir.</div></div>
+</div>
+<div id="toasts" class="fixed bottom-5 right-5 grid gap-2 z-50 max-w-[calc(100vw-1.5rem)]"></div>
+<textarea id="clipHelper" class="fixed -left-[9999px] top-0"></textarea>
+</body>
+</html>

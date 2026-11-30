@@ -1,0 +1,22 @@
+# Render Blueprint: StudyForge online (free plan). Deploys this repository.
+services:
+  - type: web
+    name: studyforge
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements-web.txt
+    startCommand: uvicorn web:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: STUDYFORGE_WEB
+        value: "1"
+      - key: DATABASE_URL   # Neon connection string, pasted once in the Render dashboard
+        sync: false
+      - key: SF_SECRET      # encrypts members' own Gemini keys; Render generates it once, nobody types it
+        generateValue: true
+      - key: GEMINI_API_KEY # shared Gemini key, pasted once in the Render dashboard
+        sync: false
