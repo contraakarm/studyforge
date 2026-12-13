@@ -18,15 +18,16 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from core import auth, config, lessons, limits, usage, userkeys, vision
-from core.casio import CasioError, convert
+from core import auth, config, finals, lessons, limits, logins, usage, userkeys, vision
+from core.casio import CasioError, convert, enrich_steps
 from core.db import Database
 from core.generators import catalog as gen_catalog
 from core.generators import generate as gen_generate
 from core.images import IMAGE_EXT, ImageError
 from core.service import (ImportError_, apply_ocr, build_prompt, grade_answer, import_pack, ingest_document, library,
                           ingest_images, problem_row, save_generated, search, seed_samples, subtopics,
-                          topic_detail, vis, owner_for, can_see, can_edit, apply_vision, pool_topic_ids)
+                          topic_detail, vis, owner_for, can_see, can_edit, apply_vision, pool_topic_ids,
+                          more_from_pool, answer_ok)
 
 import mimetypes  # noqa: E402
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -58,19 +59,27 @@ class ExportIn(BaseModel):
 
 class GenerateIn(BaseModel):
     keys: list[str] | None = None
+    levels: list[str] | None = None
     course: str | None = None
     count: int = 5
     topic_id: int | None = None
     seed: int | None = None
 
 
+def _levels(v: list[str] | None) -> list[str]:
+    from core.levels import norm
+    return sorted({x for x in (norm(i) for i in v or []) if x})
+
+
 class ExamStartIn(BaseModel):
     topic_ids: list[int] = []
     courses: list[str] = []
+    levels: list[str] = []   # beginner / intermediate / advanced; empty = all
     count: int = 8
     minutes: int = 30
     fresh: int = 0          # how many brand-new generated questions to mix in
     title: str | None = None
+    spread: bool = False    # take questions from every chosen topic in turn (final mock exams)
 
 
 class ExamSubmitIn(BaseModel):
@@ -92,7 +101,7 @@ class SetupIn(BaseModel):
 # members may also upload / edit / delete content in their own private space (ownership checked in the handlers)
 MEMBER_WRITES = re.compile(r"^/api/(auth/.*|flashcards/\d+/review|exams|exams/\d+/submit|export|clipboard|reveal|generate"
                            r"|upload|upload-images|topics/\d+|topics/\d+/ocr|import|flashcards|flashcards/\d+"
-                           r"|problems/\d+|topics/\d+/analyze|lessons|study-sessions)$")
+                           r"|problems/\d+|problems/more|topics/\d+/analyze|lessons|study-sessions)$")
 MAX_UPLOAD_MB = 60
 
 
@@ -139,6 +148,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     userkeys.init(db)
     lessons.init(db)
     usage.init(db)
+    logins.init(db)
     try:
         from core import builtin_lessons
         builtin_lessons.seed(db)
@@ -187,6 +197,10 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
             resp.headers.setdefault(k, v)
         if request.url.path.startswith("/api/") and "Cache-Control" not in resp.headers:
             resp.headers["Cache-Control"] = "no-store"
+        elif "Cache-Control" not in resp.headers and not request.url.path.startswith("/static/vendor/"):
+            # app files: browser keeps them but asks every time (ETag → 304), so after a deploy no page mixes
+            # a new index.html with an old app.js
+            resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     def current_user(request: Request) -> dict:
@@ -207,12 +221,16 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     def _set_cookie(resp: Response, token: str) -> None:
         resp.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=SECURE_COOKIE, max_age=auth.SESSION_DAYS * 86400, path="/")
 
+    def _log_login(request: Request, user: dict, token: str) -> None:
+        ip = logins.client_ip(request.headers, request.client.host if request.client else "", WEB)
+        logins.record(db, user["id"], token, ip, request.headers.get("user-agent", ""))
+
     @app.get("/api/auth/status")
     def auth_status(request: Request):
         return {"needs_setup": auth.needs_setup(db), "user": auth.user_for_token(db, request.cookies.get(COOKIE))}
 
     @app.post("/api/auth/setup")
-    def auth_setup(s_: SetupIn, response: Response):
+    def auth_setup(s_: SetupIn, request: Request, response: Response):
         if not auth.needs_setup(db):
             raise HTTPException(403, "Yönetici hesabı zaten oluşturulmuş")
         try:
@@ -220,15 +238,17 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
             token, user = auth.login(db, s_.username, s_.password)
         except auth.AuthError as e:
             raise HTTPException(400, str(e)) from e
+        _log_login(request, user, token)
         _set_cookie(response, token)
         return {"user": user}
 
     @app.post("/api/auth/login")
-    def auth_login(l_: LoginIn, response: Response):
+    def auth_login(l_: LoginIn, request: Request, response: Response):
         try:
             token, user = auth.login(db, l_.username, l_.password)
         except auth.AuthError as e:
             raise HTTPException(401, str(e)) from e
+        _log_login(request, user, token)
         _set_cookie(response, token)
         return {"user": user}
 
@@ -273,8 +293,13 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     # ------------------------------------------------------------ admin panel
     @app.get("/api/admin/users")
     def admin_users():
-        return [dict(auth.public(u), usage=limits.usage(db, u["id"]))
+        seen = logins.summary(db)
+        return [dict(auth.public(u), usage=limits.usage(db, u["id"]), logins=seen.get(u["id"]))
                 for u in db.q("SELECT * FROM users ORDER BY role, LOWER(username)")]
+
+    @app.get("/api/admin/users/{uid}/logins")
+    def admin_user_logins(uid: int):
+        return logins.for_user(db, uid)
 
     @app.get("/api/admin/ai-limits")
     def admin_ai_limits():
@@ -312,6 +337,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
             auth.delete_user(db, uid, user["id"])
         except auth.AuthError as e:
             raise HTTPException(400, str(e)) from e
+        logins.forget_user(db, uid)
         return {"ok": True}
 
     @app.get("/api/my-usage")
@@ -626,6 +652,10 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     def study_mine(user: dict = Depends(current_user)):
         return lessons.mine(db, user["id"])
 
+    @app.get("/api/finals")
+    def finals_overview(user: dict = Depends(current_user)):
+        return finals.overview(db, user["id"])
+
     @app.get("/api/admin/study")
     def admin_study():
         return lessons.admin_overview(db)
@@ -752,16 +782,69 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     # ------------------------------------------------------------ practice
     @app.get("/api/problems")
     def problems(topic_id: int | None = None, pool: bool = True, user: dict = Depends(current_user)):
-        sql = "SELECT p.*, t.title topic FROM problems p JOIN topics t ON t.id=p.topic_id WHERE " + vis("t", uid_of(user))
+        sql = "SELECT p.*, t.title topic, t.pool_key FROM problems p JOIN topics t ON t.id=p.topic_id WHERE " + vis("t", uid_of(user))
         rows = db.q(sql + (" AND p.topic_id=?" if topic_id else "") + " ORDER BY p.id",
                     (topic_id,) if topic_id else ())
         out = [problem_row(r) for r in rows]
         if topic_id and pool and can_see(db, topic_id, uid_of(user)):
             ids = pool_topic_ids(db, topic_id)
             if ids:
-                extra = db.q(f"SELECT p.* FROM problems p WHERE p.topic_id IN ({','.join('?' * len(ids))}) ORDER BY p.id", ids)
+                extra = db.q(f"SELECT p.*, t.pool_key FROM problems p JOIN topics t ON t.id=p.topic_id "
+                             f"WHERE p.topic_id IN ({','.join('?' * len(ids))}) ORDER BY p.id", ids)
                 out += [dict(problem_row(dict(r, topic="🌐 Ortak havuz")), pool=True) for r in extra]
         return out
+
+    @app.post("/api/problems/more")
+    def problem_more(payload: dict[str, Any] = Body(...), user: dict = Depends(current_user)):
+        """“One more question” at a level: first an unused one from the topic and its shared pool (free);
+        only if there is none, the AI writes one and it is saved so the next student gets it for free."""
+        from core.levels import norm
+        try:
+            topic_id = int(payload.get("topic_id"))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "topic_id gerekli") from None
+        level = norm(payload.get("level"))
+        if not level:
+            raise HTTPException(400, "Seviye beginner, intermediate ya da advanced olmalı")
+        need_see(topic_id, user)
+        exclude = [x for x in payload.get("exclude") or [] if isinstance(x, int)][:500]
+        hit = more_from_pool(db, topic_id, level, exclude)
+        if hit:
+            return {"problem": hit, "source": "pool"}
+        t = db.one("SELECT t.title, t.owner_id, c.name course FROM topics t JOIN courses c ON c.id=t.course_id "
+                   "WHERE t.id=?", (topic_id,))
+        busy = f"more:{topic_id}:{level}"
+        if busy in _generating:
+            raise HTTPException(409, "Bu seviye için yeni soru şu an hazırlanıyor, birkaç saniye sonra tekrar dene.")
+        own_key, prefs = _ai_start(user)
+        _generating.add(busy)
+        try:
+            examples = [r for r in (problem_row(x) for x in db.q("SELECT * FROM problems WHERE topic_id=? ORDER BY id",
+                                                                 (topic_id,))) if r["level"] == level]
+            data = vision.more_problem(t["title"].replace("📖 ", ""), t["course"], level, examples,
+                                       key=own_key, mode=prefs["mode"])
+        except vision.VisionError as e:
+            raise HTTPException(429 if e.kind.startswith("quota") else 502, _ai_error(e, bool(own_key))) from e
+        finally:
+            _generating.discard(busy)
+        _ai_done(user, own_key)
+        data = dict(data)
+        given = data.get("given") or []
+        data["given"] = [given] if isinstance(given, str) else [str(g) for g in given]
+        steps = data.get("steps") if isinstance(data.get("steps"), list) else []
+        data["steps"] = enrich_steps([s if isinstance(s, dict) else {"text": str(s)} for s in steps],
+                                     data.get("angle_mode", "Deg"))
+        pid = db.add_problem(topic_id, data, "ai-more")   # kept in this topic: shared topics feed everyone
+        row = problem_row(db.one("SELECT p.*, t.title topic FROM problems p JOIN topics t ON t.id=p.topic_id WHERE p.id=?",
+                                 (pid,)))
+        bad = ("Yapay zekânın yazdığı soru hesaplanamadı" if row["answer_value"] is None else
+               None if answer_ok(row["answer"], row["answer_value"]) else
+               "Yapay zekânın yazdığı cevap kendi çözümüyle uyuşmadı, o yüzden soruyu almadık")
+        if bad:   # unusable or wrong: don't keep it, don't teach it
+            with db.tx() as c:
+                c.execute("DELETE FROM problems WHERE id=?", (pid,))
+            raise HTTPException(502, bad + ". Bir daha dene.")
+        return {"problem": row, "source": "ai"}
 
     @app.delete("/api/problems/{pid}")
     def del_problem(pid: int, user: dict = Depends(current_user)):
@@ -786,7 +869,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     @app.post("/api/generate")
     def generate(g: GenerateIn, user: dict = Depends(current_user)):
         try:
-            probs = gen_generate(g.keys, g.course, g.count, g.seed)
+            probs = gen_generate(g.keys, g.course, g.count, g.seed, _levels(g.levels))
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
         # a topic you can't edit (shared one, for a member) → your own "Practice Generator" topic instead
@@ -800,7 +883,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     @app.post("/api/exams")
     def exam_start(e: ExamStartIn, user: dict = Depends(current_user)):
         import random as _r
-        sql = ("SELECT p.*, t.title topic, c.name course FROM problems p JOIN topics t ON t.id=p.topic_id "
+        sql = ("SELECT p.*, t.title topic, t.pool_key, c.name course FROM problems p JOIN topics t ON t.id=p.topic_id "
                "JOIN courses c ON c.id=t.course_id WHERE (" + vis("t", uid_of(user)))
         args: list = []
         if e.topic_ids:
@@ -816,6 +899,9 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
             args += e.courses
         pool = [problem_row(r) for r in db.q(sql, args)]
         pool = [p for p in pool if p["answer_value"] is not None]
+        levels = _levels(e.levels)
+        if levels:
+            pool = [p for p in pool if (p.get("level") or "intermediate") in levels]
         e.fresh = max(0, min(e.fresh, 40))  # members may call this: keep the shared DB from being flooded
         if e.fresh:
             from core.generators import GENERATORS
@@ -825,7 +911,10 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
                 courses = [None] if not e.courses else []
             fresh = []
             for i in range(e.fresh if courses else 0):
-                fresh += gen_generate(course=courses[i % len(courses)], count=1)
+                try:
+                    fresh += gen_generate(course=courses[i % len(courses)], count=1, levels=levels)
+                except ValueError:  # no generator at this level for that course
+                    pass
             ids = save_generated(db, fresh, owner_id=owner_for(user))
             pool += [problem_row(db.one("SELECT p.*, t.title topic, c.name course FROM problems p JOIN topics t "
                                         "ON t.id=p.topic_id JOIN courses c ON c.id=t.course_id WHERE p.id=?", (i,)))
@@ -833,6 +922,14 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
         if not pool:
             raise HTTPException(400, "Seçime uygun sayısal soru yok. Önce soru üret veya başka konu seç.")
         _r.shuffle(pool)
+        if e.spread:  # round-robin over topics so one big topic can't fill the whole exam
+            by: dict[str, list] = {}
+            for p in pool:
+                by.setdefault(p["topic"], []).append(p)
+            groups, pool = list(by.values()), []
+            _r.shuffle(groups)
+            while any(groups):
+                pool += [g.pop() for g in groups if g]
         chosen = pool[:max(1, min(e.count, 40))]
         title = e.title or "Exam – " + ", ".join(sorted({p["course"] for p in chosen}))
         with db.tx() as c:
@@ -840,6 +937,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
                                 (title, e.minutes, json.dumps([p["id"] for p in chosen]), len(chosen),
                                  user["id"])).lastrowid
         questions = [{"id": p["id"], "title": p["title"], "question": p["question"], "given": p["given"],
+                      "level": p.get("level"), "pool_key": p.get("pool_key"),
                       "course": p["course"], "topic": p["topic"], "ask": p["answer_prompt"], "unit": p["answer_unit"],
                       "angle_mode": p["angle_mode"]} for p in chosen]
         return {"id": exam_id, "title": title, "minutes": e.minutes, "questions": questions}

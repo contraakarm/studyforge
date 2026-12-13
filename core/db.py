@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from . import config
+from .levels import norm
 
 SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -202,12 +203,15 @@ class Database:
                         "ALTER TABLE topics ADD COLUMN IF NOT EXISTS pool_key TEXT;\n"
                         "ALTER TABLE topics ADD COLUMN IF NOT EXISTS level TEXT;\n"
                         "ALTER TABLE topics ADD COLUMN IF NOT EXISTS share INTEGER DEFAULT 1;\n"
+                        "ALTER TABLE problems ADD COLUMN IF NOT EXISTS level TEXT;\n"
                         "CREATE INDEX IF NOT EXISTS ix_topics_pool ON topics(pool_key);\n"
                         "CREATE INDEX IF NOT EXISTS ix_topics_owner ON topics(owner_id);")
+            self._levels()
             return
         for table, col, typ in (("exams", "user_id", "INTEGER"), ("topics", "owner_id", "INTEGER"),
                                 ("topics", "size_bytes", "INTEGER DEFAULT 0"), ("topics", "pool_key", "TEXT"),
-                                ("topics", "level", "TEXT"), ("topics", "share", "INTEGER DEFAULT 1")):
+                                ("topics", "level", "TEXT"), ("topics", "share", "INTEGER DEFAULT 1"),
+                                ("problems", "level", "TEXT")):
             cols = {r["name"] for r in self.q(f"PRAGMA table_info({table})")}
             if col not in cols:
                 with self.tx() as c:
@@ -215,6 +219,17 @@ class Database:
         with self.tx() as c:
             c.execute("CREATE INDEX IF NOT EXISTS ix_topics_owner ON topics(owner_id)")
             c.execute("CREATE INDEX IF NOT EXISTS ix_topics_pool ON topics(pool_key)")
+        self._levels()
+
+    def _levels(self) -> None:
+        """kolay / orta / zor (old names) → beginner / intermediate / advanced."""
+        from .levels import OLD
+        with self.tx() as c:
+            for old, new in OLD.items():
+                c.execute("UPDATE topics SET level=? WHERE level=?", (new, old))
+            # questions read from photos before levels existed: the photo topic's level
+            c.execute("UPDATE problems SET level=(SELECT t.level FROM topics t WHERE t.id=problems.topic_id) "
+                      "WHERE level IS NULL AND origin='ai-photo'")
 
     def script(self, sql: str) -> None:
         """Run a multi-statement DDL script (SQLite syntax, translated for Postgres)."""
@@ -283,11 +298,11 @@ class Database:
     def add_problem(self, topic_id: int, p: dict[str, Any], origin: str = "sample") -> int:
         with self.tx() as c:
             return c.execute(
-                "INSERT INTO problems(topic_id,title,question,given_json,answer,angle_mode,steps_json,origin)"
-                " VALUES (?,?,?,?,?,?,?,?)",
+                "INSERT INTO problems(topic_id,title,question,given_json,answer,angle_mode,steps_json,origin,level)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
                 (topic_id, p.get("title", ""), p["question"], json.dumps(p.get("given", []), ensure_ascii=False),
                  p.get("answer", ""), p.get("angle_mode", "Deg"),
-                 json.dumps(p.get("steps", []), ensure_ascii=False), origin)).lastrowid
+                 json.dumps(p.get("steps", []), ensure_ascii=False), origin, norm(p.get("level")))).lastrowid
 
     def close(self) -> None:
         if self.pg:

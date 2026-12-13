@@ -247,7 +247,7 @@ GASES = LESSON(C, 6, "gases",
     [S("Pressure", r"$1\ \text{atm} = 760\ \text{mmHg} = 760\ \text{torr} = 101.325\ \text{kPa}$."),
      S("Simple gas laws", r"Boyle: $P_1V_1 = P_2V_2$ (T, n fixed). Charles: $V/T$ constant. Avogadro: $V/n$ constant. Combined: "
        r"$\dfrac{P_1V_1}{T_1} = \dfrac{P_2V_2}{T_2}$. Temperatures in kelvin!"),
-     S("Ideal gas law", r"$PV = nRT$ with $R = 0.08206\ \text{L·atm/(mol·K)} = 8.314\ \text{J/(mol·K)}$. At STP (0 °C, 1 atm) "
+     S("Ideal gas law", r"$PV = nRT$ with $R = 0.08206\ \text{L}\cdot\text{atm/(mol}\cdot\text{K)} = 8.314\ \text{J/(mol}\cdot\text{K)}$. At STP (0 °C, 1 atm) "
        r"1 mol occupies 22.4 L."),
      S("Density and molar mass", r"$d = \dfrac{PM}{RT}$, so $M = \dfrac{dRT}{P}$."),
      S("Dalton's law of partial pressures", r"$P_{total} = \sum P_i$, $P_i = x_iP_{total}$ with mole fraction $x_i = n_i/n_{total}$."),
@@ -734,3 +734,170 @@ THERMODYNAMICS = LESSON(C, 15, "entropy free energy and equilibrium",
     ])
 
 LESSONS = [MEASURE, ATOMS, MOLE, REACTIONS, SOLUTIONS, GASES, THERMO, ELECTRONS, PERIODIC, BONDING, GEOMETRY, LIQUIDS, ACIDS, EQUILIBRIA, THERMODYNAMICS]
+
+# ---------------------------------------------------------------------------------------------------------------
+# Extra questions so every week has 2 Beginner, 2 Intermediate and 2 Advanced questions (Emrah Hoca's request).
+EXTRA = {
+    "matter and measurement": [
+        P("advanced", "Identify the metal", "A 145.2 g metal piece is dropped into a graduated cylinder; the water level rises "
+          "from 25.0 mL to 41.3 mL. Find its density in g/cm³ and kg/m³. Which metal is it likely to be (Ni 8.90, Cu 8.96, "
+          "Fe 7.87 g/cm³)?", ["m = 145.2 g", "V: 25.0 → 41.3 mL"], "≈ 8.91 g/cm³ = 8.91 × 10³ kg/m³ (nickel)",
+          [ST("Volume by displacement", r"V = 41.3 - 25.0", "41.3-25.0", "mL", "1 mL = 1 cm³."),
+           ST("Density", r"d = \frac{m}{V}", "145.2/16.3", "g/cm³", "Closest to nickel."),
+           ST("To kg/m³", r"1\ \tfrac{\text g}{\text{cm}^3} = 1000\ \tfrac{\text{kg}}{\text m^3}", "8.908*1000", "kg/m³", "")]),
+    ],
+    "atoms molecules and ions": [
+        P("advanced", "Protons in a gram of water", "How many protons are in 1.00 g of water (H₂O, 18.02 g/mol)?",
+          ["m = 1.00 g", "M = 18.02 g/mol", "N_A = 6.022 × 10²³"], "≈ 3.34 × 10²³ protons",
+          [ST("Moles of water", r"n = \frac{1.00}{18.02}", "1/18.02", "mol", ""),
+           ST("Protons per molecule: 2 (H) + 8 (O)", r"10\ \text{protons}", "", "", ""),
+           ST("Total protons", r"N = n\cdot10\cdot N_A", "0.055494*10*6.022*10^23", "", "")]),
+    ],
+    "stoichiometry mole and formulas": [
+        P("intermediate", "Empirical formula", "A hydrocarbon is 85.6 % C and 14.4 % H by mass. Find its empirical formula.",
+          ["C 85.6 %", "H 14.4 %"], "CH₂ (H : C ≈ 2.00)",
+          [ST("Take 100 g: moles of C", r"n_C = \frac{85.6}{12.01}", "85.6/12.01", "mol", ""),
+           ST("Moles of H", r"n_H = \frac{14.4}{1.008}", "14.4/1.008", "mol", ""),
+           ST("Divide by the smaller", r"\frac{n_H}{n_C}", "14.286/7.1274", "", "≈ 2, so CH₂.")]),
+        P("advanced", "Water in a hydrate", "Heating 2.50 g of CuSO₄·xH₂O leaves 1.60 g of anhydrous CuSO₄ (159.61 g/mol). "
+          "Find x.", ["hydrate 2.50 g", "anhydrous 1.60 g", "H₂O 18.02 g/mol"], "x = 5 (CuSO₄·5H₂O)",
+          [ST("Mass of water driven off", r"2.50 - 1.60", "2.50-1.60", "g", ""),
+           ST("Moles of water", r"\frac{0.90}{18.02}", "0.90/18.02", "mol", ""),
+           ST("Moles of CuSO₄", r"\frac{1.60}{159.61}", "1.60/159.61", "mol", ""),
+           ST("Ratio = x", r"x = \frac{n_{H_2O}}{n_{CuSO_4}}", "0.049945/0.010024", "", "Round to the nearest whole number.")]),
+    ],
+    "chemical reactions and stoichiometry": [
+        P("intermediate", "Oxygen for burning methane", "How many grams of O₂ are needed to burn 16.0 g of CH₄ "
+          "(CH₄ + 2O₂ → CO₂ + 2H₂O)? CH₄ 16.04, O₂ 32.00 g/mol.", ["m(CH₄) = 16.0 g"], "≈ 63.8 g",
+          [ST("Moles of CH₄", r"\frac{16.0}{16.04}", "16.0/16.04", "mol", ""),
+           ST("Mole ratio 1 : 2", r"n_{O_2} = 2\,n_{CH_4}", "2*0.99751", "mol", ""),
+           ST("Grams of O₂", r"m = n M", "1.995*32.00", "g", "")]),
+        P("advanced", "Limiting reactant and leftover", "28.0 g N₂ (28.02 g/mol) reacts with 8.00 g H₂ (2.016 g/mol): "
+          "N₂ + 3H₂ → 2NH₃. How many grams of NH₃ (17.03 g/mol) form, and how many grams of the excess reactant remain?",
+          ["28.0 g N₂", "8.00 g H₂"], "≈ 34.0 g NH₃, ≈ 1.96 g H₂ left",
+          [ST("Moles of each", r"n_{N_2} = \frac{28.0}{28.02},\ n_{H_2} = \frac{8.00}{2.016}", "8.00/2.016", "mol H₂",
+              "n(N₂) ≈ 0.999 mol."),
+           ST("H₂ needed for all the N₂: 3 × 0.9993", r"3\,n_{N_2}", "3*0.99929", "mol", "Less than 3.97 mol: N₂ is limiting."),
+           ST("NH₃ formed", r"m = 2\,n_{N_2}\cdot M", "2*0.99929*17.03", "g", ""),
+           ST("H₂ left over", r"(3.9683 - 2.9979)\times2.016", "(3.9683-2.9979)*2.016", "g", "")]),
+    ],
+    "reactions in aqueous solution": [
+        P("advanced", "Precipitating AgCl", "50.0 mL of 0.200 M AgNO₃ is mixed with 30.0 mL of 0.250 M NaCl. What mass of AgCl "
+          "(143.32 g/mol) precipitates, and what is [Ag⁺] left in solution?", ["AgNO₃: 50.0 mL, 0.200 M", "NaCl: 30.0 mL, 0.250 M"],
+          "≈ 1.07 g AgCl; [Ag⁺] ≈ 0.0313 M",
+          [ST("Moles of Ag⁺", r"0.0500\times0.200", "0.0500*0.200", "mol", ""),
+           ST("Moles of Cl⁻ (limiting)", r"0.0300\times0.250", "0.0300*0.250", "mol", "Ag⁺ + Cl⁻ → AgCl is 1 : 1."),
+           ST("Mass of AgCl", r"m = n_{Cl^-}\,M", "0.0075*143.32", "g", ""),
+           ST("Ag⁺ left in 80.0 mL", r"[Ag^+] = \frac{0.0100 - 0.0075}{0.0800}", "(0.0100-0.0075)/0.0800", "M",
+              "Total volume is 50.0 + 30.0 mL.")]),
+    ],
+    "thermochemistry": [
+        P("intermediate", "Hot iron in water", "A 50.0 g iron block (c = 0.449 J/(g·°C)) at 150 °C is dropped into 200 g of water "
+          "(c = 4.18 J/(g·°C)) at 20.0 °C. Find the final temperature.", ["iron: 50.0 g, 150 °C", "water: 200 g, 20.0 °C"],
+          "≈ 23.4 °C",
+          [ST("Heat lost by iron = heat gained by water", r"m_1c_1(T_1 - T) = m_2c_2(T - T_2)", "", "", ""),
+           ST("Solve for T", r"T = \frac{m_1c_1T_1 + m_2c_2T_2}{m_1c_1 + m_2c_2}", "(50*0.449*150+200*4.18*20)/(50*0.449+200*4.18)",
+              "°C", "Water's large heat capacity keeps T close to 20 °C.")]),
+        P("advanced", "Hess's law: carbon monoxide", "Given C + O₂ → CO₂ (ΔH = −393.5 kJ) and CO + ½O₂ → CO₂ (ΔH = −283.0 kJ), "
+          "find ΔH for C + ½O₂ → CO, and the heat released when 10.0 g of carbon burns to CO.", ["ΔH₁ = −393.5 kJ", "ΔH₂ = −283.0 kJ"],
+          "ΔH = −110.5 kJ; ≈ 92.0 kJ released",
+          [ST("Keep reaction 1, reverse reaction 2", r"\Delta H = \Delta H_1 - \Delta H_2", "-393.5-(-283.0)", "kJ", ""),
+           ST("Moles of carbon", r"n = \frac{10.0}{12.01}", "10.0/12.01", "mol", ""),
+           ST("Heat released", r"q = n\,|\Delta H|", "0.83264*110.5", "kJ", "")]),
+    ],
+    "electrons in atoms": [
+        P("advanced", "Photoelectric effect", "Sodium's work function is 2.28 eV. Light of 400 nm shines on it. Find the kinetic "
+          "energy and speed of the fastest electrons (h = 6.626 × 10⁻³⁴ J·s, mₑ = 9.109 × 10⁻³¹ kg, 1 eV = 1.602 × 10⁻¹⁹ J).",
+          ["φ = 2.28 eV", "λ = 400 nm"], "KE ≈ 1.32 × 10⁻¹⁹ J, v ≈ 5.38 × 10⁵ m/s",
+          [ST("Photon energy", r"E = \frac{hc}{\lambda}", "6.626*10^(-34)*3.00*10^8/(400*10^(-9))", "J", ""),
+           ST("Work function in joules", r"\varphi = 2.28\times1.602\times10^{-19}", "2.28*1.602*10^(-19)", "J", ""),
+           ST("Kinetic energy left", r"KE = E - \varphi", "4.9695*10^(-19)-3.6526*10^(-19)", "J", ""),
+           ST("Speed", r"v = \sqrt{\frac{2\,KE}{m_e}}", "sqrt(2*1.3169*10^(-19)/(9.109*10^(-31)))", "m/s", "")]),
+    ],
+    "periodic table and periodic properties": [
+        P("intermediate", "Slater's rules for nitrogen", "Use Slater's rules to estimate Z_eff for a 2p electron in N "
+          "(1s² 2s² 2p³).", ["Z = 7", "same shell: 0.35 each", "n − 1 shell: 0.85 each"], "Z_eff ≈ 3.9",
+          [ST("Shielding: 4 other n = 2 electrons and 2 in n = 1", r"S = 4(0.35) + 2(0.85)", "4*0.35+2*0.85", "",
+              "Do not count the electron itself."),
+           ST("Effective charge", r"Z_{eff} = Z - S", "7-3.1", "", "")]),
+        P("advanced", "Why NaCl forms", "Making Na⁺ and Cl⁻ from gaseous atoms costs IE(Na) = 496 kJ/mol and releases "
+          "EA(Cl) = 349 kJ/mol. Find the net energy per mole and per ion pair, then compare with the Coulomb energy of one "
+          "Na⁺–Cl⁻ pair at 282 pm (k = 8.988 × 10⁹ N·m²/C²).", ["IE = 496 kJ/mol", "EA = −349 kJ/mol", "r = 282 pm"],
+          "+147 kJ/mol (≈ 2.44 × 10⁻¹⁹ J per pair); attraction ≈ −8.18 × 10⁻¹⁹ J wins",
+          [ST("Net cost per mole", r"496 - 349", "496-349", "kJ/mol", ""),
+           ST("Per ion pair", r"\frac{147000}{N_A}", "147000/(6.022*10^23)", "J", ""),
+           ST("Coulomb energy of the pair", r"E = -\frac{k e^2}{r}", "-8.988*10^9*(1.602*10^(-19))^2/(282*10^(-12))", "J",
+              "Over three times larger than the cost: the ion pair is more stable.")]),
+    ],
+    "chemical bonding": [
+        P("intermediate", "Formal charge in nitrate", "In one Lewis structure of NO₃⁻, N has one double bond and two single "
+          "bonds and no lone pairs. What is the formal charge on N?", ["N: 5 valence e⁻", "4 bonds, 0 lone pairs"], "+1",
+          [ST("FC = valence − lone-pair electrons − ½(bonding electrons)", r"FC = 5 - 0 - \tfrac12(8)", "5-0-8/2", "", "")]),
+        P("advanced", "Burning methane from bond enthalpies", "Estimate ΔH for CH₄ + 2O₂ → CO₂ + 2H₂O(g). "
+          "D(C–H) = 413, D(O=O) = 495, D(C=O) = 799, D(O–H) = 463 kJ/mol.", ["bond enthalpies in kJ/mol"], "≈ −808 kJ",
+          [ST("Bonds broken: 4 C–H + 2 O=O", r"\Sigma D_{broken}", "4*413+2*495", "kJ", ""),
+           ST("Bonds formed: 2 C=O + 4 O–H", r"\Sigma D_{formed}", "2*799+4*463", "kJ", ""),
+           ST("ΔH = broken − formed", r"\Delta H = 2642 - 3450", "2642-3450", "kJ", "Close to the measured −802 kJ.")]),
+    ],
+    "molecular geometry and hybridization": [
+        P("intermediate", "XeF₄", "How many lone pairs are on Xe in XeF₄, and what is the molecular shape?",
+          ["Xe: 8 valence e⁻", "4 Xe–F bonds"], "2 lone pairs, square planar",
+          [ST("Electrons left on Xe after 4 bonds, in pairs", r"\frac{8 - 4}{2}", "(8-4*1)/2", "lone pairs",
+              "Steric number 4 + 2 = 6 → octahedral electron domains; lone pairs opposite → square planar.")]),
+        P("advanced", "Superoxide ion", "O₂⁻ has 10 electrons in bonding and 7 in antibonding valence MOs. Find its bond "
+          "order and number of unpaired electrons. Is its bond longer or shorter than in O₂ (bond order 2)?",
+          ["bonding 10", "antibonding 7"], "1.5; 1 unpaired; longer than O₂",
+          [ST("Bond order", r"\tfrac12(10 - 7)", "(10-7)/2", "", ""),
+           ST("π* holds 3 electrons: one is unpaired", r"\pi^*_{2p}:\ \uparrow\downarrow\ \uparrow", "", "",
+              "Lower bond order → weaker, longer bond.")]),
+    ],
+    "intermolecular forces liquids and solids": [
+        P("intermediate", "Cold ice to warm water", "How much heat turns 10.0 g of ice at −10.0 °C into water at 20.0 °C? "
+          "c(ice) = 2.09, c(water) = 4.184 J/(g·°C), ΔH_fus = 6.01 kJ/mol, M = 18.02 g/mol.", ["m = 10.0 g", "−10 °C → 20 °C"],
+          "≈ 4.38 kJ",
+          [ST("Warm the ice to 0 °C", r"q_1 = m c_{ice}\Delta T", "10*2.09*10", "J", ""),
+           ST("Melt it", r"q_2 = n\,\Delta H_{fus}", "10/18.02*6010", "J", ""),
+           ST("Warm the water to 20 °C", r"q_3 = m c_{w}\Delta T", "10*4.184*20", "J", ""),
+           ST("Total in kJ", r"q = q_1 + q_2 + q_3", "(209+3335.2+836.8)/1000", "kJ", "Melting is the biggest part.")]),
+    ],
+    "acids and bases": [
+        P("intermediate", "From pH to [OH⁻]", "A solution has pH 9.25 at 25 °C. Find pOH, [OH⁻] and [H⁺].", ["pH = 9.25"],
+          "pOH = 4.75, [OH⁻] ≈ 1.78 × 10⁻⁵ M, [H⁺] ≈ 5.62 × 10⁻¹⁰ M",
+          [ST("pOH", r"pOH = 14 - pH", "14-9.25", "", ""),
+           ST("[H⁺]", r"[H^+] = 10^{-pH}", "10^(-9.25)", "M", ""),
+           ST("[OH⁻]", r"[OH^-] = 10^{-pOH}", "10^(-4.75)", "M", "")]),
+        P("advanced", "Ka from a measured pH", "A 0.050 M solution of a weak acid HA has pH 3.00. Find Ka and the percent "
+          "ionisation.", ["C = 0.050 M", "pH = 3.00"], "Ka ≈ 2.04 × 10⁻⁵ (2.0 % ionised)",
+          [ST("[H⁺] = [A⁻]", r"x = 10^{-3.00}", "10^(-3)", "M", ""),
+           ST("Percent ionisation", r"\frac{x}{C}\times100", "0.001/0.050*100", "%", ""),
+           ST("Ka from the ICE table", r"K_a = \frac{x^2}{C - x}", "0.001^2/(0.050-0.001)", "", "")]),
+    ],
+    "acid base and solubility equilibria": [
+        P("intermediate", "Ksp from solubility", "The molar solubility of CaF₂ is 2.0 × 10⁻⁴ M. Find Ksp.",
+          ["s = 2.0 × 10⁻⁴ M", "CaF₂ ⇌ Ca²⁺ + 2F⁻"], "Ksp = 3.2 × 10⁻¹¹",
+          [ST("[Ca²⁺] = s, [F⁻] = 2s", r"K_{sp} = s(2s)^2 = 4s^3", "", "", "Square the fluoride term."),
+           ST("Evaluate", r"4(2.0\times10^{-4})^3", "4*(2.0*10^(-4))^3", "", "")]),
+        P("advanced", "Titrating acetic acid", "25.0 mL of 0.100 M CH₃COOH (Ka = 1.8 × 10⁻⁵) is titrated with 0.100 M NaOH. "
+          "Find the pH halfway to equivalence and at the equivalence point.", ["acid: 25.0 mL, 0.100 M", "base: 0.100 M"],
+          "half-way pH = 4.74; equivalence pH ≈ 8.72",
+          [ST("Half-way: [HA] = [A⁻], so pH = pKa", r"pH = -\log K_a", "-log(1.8*10^(-5))", "", ""),
+           ST("At equivalence: 0.00250 mol A⁻ in 50.0 mL", r"[A^-] = \frac{0.00250}{0.0500}", "0.00250/0.0500", "M", ""),
+           ST("Kb of acetate", r"K_b = \frac{K_w}{K_a}", "10^(-14)/(1.8*10^(-5))", "", ""),
+           ST("[OH⁻] from the weak base", r"[OH^-] = \sqrt{K_b\,[A^-]}", "sqrt(5.5556*10^(-10)*0.05)", "M", ""),
+           ST("pH = 14 − pOH", r"pH = 14 + \log[OH^-]", "14+log(5.2705*10^(-6))", "", "Basic, because acetate is a base.")]),
+    ],
+    "entropy free energy and equilibrium": [
+        P("intermediate", "ΔS° from tables", "Find ΔS° for 2H₂(g) + O₂(g) → 2H₂O(l). S° (J/(mol·K)): H₂ 130.7, O₂ 205.2, "
+          "H₂O(l) 69.9.", ["S° values"], "≈ −326.8 J/K",
+          [ST("Products minus reactants", r"\Delta S^\circ = 2(69.9) - [2(130.7) + 205.2]", "2*69.9-(2*130.7+205.2)", "J/K",
+              "Gas → liquid: entropy drops sharply.")]),
+        P("advanced", "ΔG away from standard conditions", "For N₂ + 3H₂ ⇌ 2NH₃, ΔG° = −33.0 kJ at 298 K. Find Q and ΔG when "
+          "P(NH₃) = 0.50 atm, P(N₂) = 2.0 atm, P(H₂) = 1.0 atm. Which way does the reaction go?",
+          ["ΔG° = −33.0 kJ", "T = 298 K", "P: NH₃ 0.50, N₂ 2.0, H₂ 1.0 atm"], "Q = 0.125, ΔG ≈ −38.2 kJ (forward)",
+          [ST("Reaction quotient", r"Q = \frac{P_{NH_3}^2}{P_{N_2}P_{H_2}^3}", "0.5^2/(2*1^3)", "", ""),
+           ST("ΔG = ΔG° + RT ln Q (in kJ)", r"\Delta G = -33.0 + \frac{8.314\cdot298\ln Q}{1000}", "-33+8.314*298*ln(0.125)/1000",
+              "kJ", "Negative: the reaction moves forward.")]),
+    ],
+}
+for _les in LESSONS:
+    _les["problems"] += EXTRA.get(_les["topic"], [])

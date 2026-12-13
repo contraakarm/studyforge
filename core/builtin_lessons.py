@@ -52,7 +52,7 @@ LINEAR_MOMENTUM = {
         {"title": "Duvara çarpıp geri dönen top (itme)",
          "question": "0.2 kg'lık top duvara 10 m/s ile çarpıp 8 m/s ile geri dönüyor. Temas 0.01 s sürüyor. Duvarın topa uyguladığı ortalama kuvvet?",
          "steps": [{"text": "Yön seç: duvara doğru −, geri dönüş +. $v_i = -10$ m/s, $v_f = +8$ m/s", "latex": ""},
-                   {"text": "Momentum değişimi", "latex": "\\Delta p = m(v_f - v_i) = 0.2\\,(8-(-10)) = 3.6\\ \\text{kg·m/s}"},
+                   {"text": "Momentum değişimi", "latex": "\\Delta p = m(v_f - v_i) = 0.2\\,(8-(-10)) = 3.6\\ \\text{kg}\\cdot\\text{m/s}"},
                    {"text": "Ortalama kuvvet", "latex": "F_{ort} = \\frac{\\Delta p}{\\Delta t} = \\frac{3.6}{0.01} = 360\\ \\text{N}"}],
          "answer": "360 N (duvardan dışarı doğru)"},
         {"title": "Patlama: geri tepme",
@@ -172,4 +172,5 @@ def seed(db) -> list[int]:
             added.append(lessons.save(db, key, les, None, les.get("course")))
         else:
             lessons.sync(db, row["id"], les)  # text updates and new questions reach the live site too
+    lessons.backfill_levels(db)
     return added

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS study_sessions (
 CREATE INDEX IF NOT EXISTS ix_sessions_user ON study_sessions(user_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_sessions_pool ON study_sessions(pool_key);
 """
-LEVELS = ("kolay", "orta", "zor")
+from .levels import norm as level_norm
 
 
 def init(db: Database) -> None:
@@ -101,8 +101,11 @@ def _add_problem(db: Database, tid: int, p, i: int) -> dict | None:
     p["given"] = [given] if isinstance(given, str) else [str(g) for g in given]
     steps = p.get("steps") if isinstance(p.get("steps"), list) else []
     p["steps"] = enrich_steps([s if isinstance(s, dict) else {"text": str(s)} for s in steps], p.get("angle_mode", "Deg"))
-    level = p.get("level") if p.get("level") in LEVELS else "orta"
-    return {"id": db.add_problem(tid, p, "lesson"), "level": level}
+    p["level"] = level_norm(p.get("level"), "intermediate")
+    from .service import answer_ok, final_value
+    if not answer_ok(p.get("answer", ""), final_value(p["steps"], p.get("angle_mode") or "Deg")[0]):
+        return None   # written answer disagrees with the steps (AI-written lessons): leave the question out
+    return {"id": db.add_problem(tid, p, "lesson"), "level": p["level"]}
 
 
 def sync(db: Database, lesson_id: int, data: dict) -> bool:
@@ -135,6 +138,13 @@ def sync(db: Database, lesson_id: int, data: dict) -> bool:
                 if ref:
                     refs.append(ref)
                     changed = True
+        # the built-in source decides each question's level (also re-levels older ones)
+        now = {x["title"]: x["level"] for x in db.q("SELECT title, level FROM problems WHERE topic_id=?", (tid,))}
+        for p in data.get("problems") or []:
+            lvl = level_norm(p.get("level") if isinstance(p, dict) else None)
+            if lvl and p.get("title") in now and now[p["title"]] != lvl:
+                with db.tx() as c:
+                    c.execute("UPDATE problems SET level=? WHERE topic_id=? AND title=?", (lvl, tid, p["title"]))
     if not changed and title == r["title"]:
         return False
     with db.tx() as c:
@@ -142,6 +152,22 @@ def sync(db: Database, lesson_id: int, data: dict) -> bool:
         if tid:
             c.execute("UPDATE topics SET title=?, summary=? WHERE id=?", ("📖 " + title, str(data.get("intro") or "")[:600], tid))
     return True
+
+
+def backfill_levels(db: Database) -> None:
+    """Questions stored before levels were a column: take the level from the lesson that owns them."""
+    if not db.one("SELECT id FROM problems WHERE level IS NULL AND origin='lesson' LIMIT 1"):
+        return  # nothing left to do (every start after the first)
+    for r in db.q("SELECT content FROM lessons"):
+        try:
+            refs = json.loads(r["content"] or "{}").get("problems") or []
+        except ValueError:
+            continue
+        for ref in refs:
+            if isinstance(ref, dict) and ref.get("id"):
+                with db.tx() as c:
+                    c.execute("UPDATE problems SET level=? WHERE id=? AND level IS NULL",
+                              (level_norm(ref.get("level"), "intermediate"), ref["id"]))
 
 
 def save(db: Database, key: str, data: dict, user_id: int | None, course: str | None = None) -> int:
@@ -182,7 +208,9 @@ def get(db: Database, lesson_id: int) -> dict | None:
     for ref in content.pop("problems", []) or []:
         row = db.one("SELECT p.*, t.title topic FROM problems p JOIN topics t ON t.id=p.topic_id WHERE p.id=?", (ref["id"],))
         if row:
-            probs.append(dict(problem_row(row), level=ref.get("level", "orta")))
+            probs.append(dict(problem_row(row), level=row.get("level") or level_norm(ref.get("level"), "intermediate")))
+    from .levels import LEVELS
+    probs.sort(key=lambda p: LEVELS.index(p["level"]))  # Beginner → Intermediate → Advanced (stable)
     return {"id": r["id"], "title": r["title"], "pool_key": r["pool_key"], "topic_id": r["topic_id"],
             "views": (r["views"] or 0) + 1, "formulas": items, "problems": probs, **content,
             "stats": topic_stats(db, r["pool_key"])}

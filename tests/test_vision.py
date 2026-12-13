@@ -64,7 +64,7 @@ def test_ai_reads_photos_and_fills_pool(client, monkeypatch):
     assert r.status_code == 200, r.text
     assert r.json()["title"] == "Ohm Kanunu" and r.json()["counts"]["problems"] == 1
     t = a.get(f"/api/topics/{up['topic_id']}").json()
-    assert t["level"] == "orta" and t["pool_key"] == "ohm kanunu" and len(t["items"]) == 2
+    assert t["level"] == "intermediate" and t["pool_key"] == "ohm kanunu" and len(t["items"]) == 2
     assert t["slides"][0]["title"] == "Ohm kanunu"
     probs = a.get("/api/problems", params={"topic_id": up["topic_id"]}).json()
     assert probs[0]["answer_value"] == 3
@@ -156,7 +156,7 @@ def test_ai_analyzes_documents(client, monkeypatch):
     assert r.status_code == 200, r.text
     assert "=== Sayfa 1 ===" in bodies[-1]["contents"][0]["parts"][1]["text"]
     t = client.get(f"/api/topics/{tid}").json()
-    assert t["level"] == "orta" and t["pool_key"] == "ohm kanunu"
+    assert t["level"] == "intermediate" and t["pool_key"] == "ohm kanunu"
     assert [s["clean_text"] for s in t["slides"]] == [s["clean_text"] for s in before["slides"]]  # file text kept
     assert {i["title"] for i in t["items"]} == {"Ohm kanunu", "Direnç"}
     assert r.json()["counts"]["problems"] == 1

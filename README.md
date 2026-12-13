@@ -11,10 +11,12 @@ A free, self-hostable study desk for first-year engineering students. Upload lec
 - **Flashcards** with Leitner boxes and keyboard shortcuts.
 - **Step-by-step practice**: each step shows the formula, the calculator keys and the expected display. An offline generator makes new randomized problems in 18 types.
 - **Mock exams** with time limits, ±2% numeric tolerance and worked solutions.
+- **Final prep**: each course's final topics, per-topic readiness and timed mock finals spread over every final topic.
+- **Levels**: every question is Beginner, Intermediate or Advanced; ask for one more question at the same level (shared pool first, then AI).
 - **Tools**: interactive function plotter and a 14-category unit converter.
 - **Board photos**: OCR in the browser (Tesseract.js), with optional AI reading through Gemini (shared key or each member's own encrypted key).
 - **iPad / A4 PDF export** of formula sheets with note-taking margins.
-- **Accounts**: admin and member roles, PBKDF2 passwords, rate-limited login, private upload areas with quotas, usage statistics for the admin.
+- **Accounts**: admin and member roles, PBKDF2 passwords, rate-limited login, private upload areas with quotas, usage statistics for the admin, and a sign-in log (IP and device) to spot shared accounts.
 
 ## Run it
 

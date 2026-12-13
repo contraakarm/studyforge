@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .casio import enrich_steps
+from .levels import guess as level_guess, norm as level_norm
 from .db import Database
 
 KIND_ORDER = ["heading", "definition", "law", "equation", "example", "note"]
@@ -146,7 +147,41 @@ def apply_ocr(db: Database, topic_id: int, texts: dict[int, str], conf: dict[int
     counts["pages"] = len(pages)
     counts["flashcards"] = len(cards)
     counts["words"] = words
-    return {"topic_id": topic_id, "counts": counts}
+    ocr_text = "\n".join(texts.values())
+    lesson = link_lesson(db, topic_id, ocr_text, [i["latex"] for i in db.q(
+        "SELECT latex FROM items WHERE topic_id=? AND latex<>''", (topic_id,))])
+    if lesson:
+        with db.tx() as c:
+            c.execute("UPDATE topics SET pool_key=? WHERE id=?", (lesson["key"], topic_id))
+    return {"topic_id": topic_id, "counts": counts, "lesson": lesson}
+
+
+def _course_of(db: Database, topic_id: int) -> str:
+    r = db.one("SELECT c.name FROM topics t JOIN courses c ON c.id=t.course_id WHERE t.id=?", (topic_id,))
+    return r["name"] if r else ""
+
+
+def lesson_for_key(db: Database, key: str | None) -> dict | None:
+    """The course lesson filed under this pool key, with its week (None if there is none)."""
+    if not key:
+        return None
+    from .topic_match import info
+    row = db.one("SELECT id, title FROM lessons WHERE pool_key=?", (key,))
+    if not row:
+        return None
+    meta = info(key) or {}
+    return {"id": row["id"], "key": key, "title": row["title"], "week": meta.get("week"), "course": meta.get("course")}
+
+
+def link_lesson(db: Database, topic_id: int, text: str, latex: list[str], ai_key: str = "") -> dict | None:
+    """Which hand-written lesson these notes belong to: the AI's pick if it is a real lesson key, else the free local
+    matcher. Returns lesson_for_key(...) or None."""
+    from .topic_match import keys, match
+    key = pool_key(ai_key)
+    if key not in keys():
+        m = match(text, _course_of(db, topic_id), latex)
+        key = m["key"] if m else ""
+    return lesson_for_key(db, key)
 
 
 # ---------------------------------------------------------------- shared pool
@@ -169,6 +204,23 @@ def pool_topic_ids(db: Database, topic_id: int) -> list[int]:
         return []
     return [r["id"] for r in db.q("SELECT id FROM topics WHERE pool_key=? AND id<>? AND COALESCE(share,1)=1",
                                   (t["pool_key"], topic_id))]
+
+
+def more_from_pool(db: Database, topic_id: int, level: str, exclude: list[int]) -> dict | None:
+    """A question at ``level`` from this topic or its shared pool that the student hasn't had yet (no AI used)."""
+    import random
+    ids = [topic_id] + pool_topic_ids(db, topic_id)
+    skip = {int(x) for x in exclude if str(x).isdigit()}
+    rows = db.q(f"SELECT p.*, t.title topic FROM problems p JOIN topics t ON t.id=p.topic_id "
+                f"WHERE p.topic_id IN ({','.join('?' * len(ids))}) ORDER BY p.id", ids)
+    fits = [r for r in (problem_row(x) for x in rows if x["id"] not in skip)
+            if r["level"] == level and r["answer_value"] is not None]
+    if not fits:
+        return None
+    pick = random.choice(fits)
+    if pick["topic_id"] != topic_id:   # someone else's topic: show it anonymously, like the rest of the pool
+        pick.update(topic="🌐 Ortak havuz", pool=True)
+    return pick
 
 
 def pool_for(db: Database, topic_id: int, uid: int | None) -> dict:
@@ -230,7 +282,7 @@ def apply_vision(db: Database, topic_id: int, res: dict, keep_text: bool = False
         db.add_flashcard(topic_id, str(card.get("front"))[:500], str(card.get("back_latex") or ""),
                          str(card.get("back_text") or ""), "ai-photo")
         n_cards += 1
-    n_probs = 0
+    n_probs = n_bad = 0
     for i, p in enumerate(res.get("problems") or [], 1):
         p = dict(p)
         p.setdefault("title", f"Soru {i}")
@@ -239,6 +291,9 @@ def apply_vision(db: Database, topic_id: int, res: dict, keep_text: bool = False
         steps = p.get("steps") or []
         steps = [st if isinstance(st, dict) else {"text": str(st)} for st in (steps if isinstance(steps, list) else [steps])]
         p["steps"] = enrich_steps(steps, p.get("angle_mode", "Deg"))
+        if not answer_ok(p.get("answer", ""), final_value(p["steps"], p.get("angle_mode") or "Deg")[0]):
+            n_bad += 1   # the AI's written answer disagrees with its own calculation: don't teach a wrong answer
+            continue
         db.add_problem(topic_id, p, "ai-photo")
         n_probs += 1
     all_slides = db.q("SELECT title, clean_text FROM slides WHERE topic_id=? ORDER BY page_no", (topic_id,))
@@ -248,16 +303,22 @@ def apply_vision(db: Database, topic_id: int, res: dict, keep_text: bool = False
         summary += f" · (ilk {res['pages_read']} / {len(all_slides)} sayfa analiz edildi)"
     if res.get("level_reason"):
         summary += " · Zorluk: " + str(res["level_reason"]).strip()
+    items = res.get("items") or []
+    lesson = link_lesson(db, topic_id, "\n".join([str(res.get("topic") or ""), str(res.get("summary") or ""), md]
+                                                  + [f"{it.get('title', '')} {it.get('body', '')}" for it in items]),
+                         [str(it.get("latex") or "") for it in items], str(res.get("lesson_key") or ""))
+    pk = lesson["key"] if lesson else pool_key(str(res.get("pool_key") or res.get("topic") or ""))
     sets, args = (["summary=?"] if keep_text else ["markdown=?", "summary=?"]) + ["pool_key=?", "level=?"], (
-        [summary[:800]] if keep_text else [md, summary[:800]]) + [ pool_key(str(res.get("pool_key") or res.get("topic") or "")) or None, res.get("level") or None]
+        [summary[:800]] if keep_text else [md, summary[:800]]) + [pk or None, res.get("level") or None]
     topic = str(res.get("topic") or "").strip()
     if topic and _auto_title(db, topic_id):
         sets.append("title=?")
         args.append(topic[:120])
     with db.tx() as c:
         c.execute(f"UPDATE topics SET {', '.join(sets)} WHERE id=?", (*args, topic_id))
-    counts.update(pages=len(all_slides), flashcards=n_cards, words=words, problems=n_probs)
-    return {"topic_id": topic_id, "counts": counts, "title": db.one("SELECT title FROM topics WHERE id=?", (topic_id,))["title"]}
+    counts.update(pages=len(all_slides), flashcards=n_cards, words=words, problems=n_probs, rejected=n_bad)
+    return {"topic_id": topic_id, "counts": counts, "lesson": lesson,
+            "title": db.one("SELECT title FROM topics WHERE id=?", (topic_id,))["title"]}
 
 
 def seed_samples(db: Database, force: bool = False) -> list[int]:
@@ -296,7 +357,38 @@ def problem_row(r: dict) -> dict:
     r["given"] = json.loads(r.pop("given_json") or "[]")
     r["steps"] = json.loads(r.pop("steps_json") or "[]")
     r["answer_value"], r["answer_unit"], r["answer_prompt"] = final_value(r["steps"], r.get("angle_mode") or "Deg")
+    r["level"] = r.get("level") or level_guess(r["steps"])   # no stored level (old imports): judge by length
     return r
+
+
+_SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+
+
+def answer_numbers(text: str) -> list[float]:
+    """Every number written in an answer: '3.98 × 10⁻¹⁹ J', '2/3 ≈ 0.667', '30,000 m²', '−110.5 kJ'."""
+    a = str(text or "").replace(",", "").replace("−", "-").translate(_SUP)
+    out = [float(m.group(1)) * 10 ** int(m.group(2))
+           for m in re.finditer(r"(-?\d+(?:\.\d+)?)\s*[×x*]\s*10\s*\^?\s*\{?\(?(-?\d+)", a)]
+    out += [float(m.group(1)) / float(m.group(2))
+            for m in re.finditer(r"(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", a) if float(m.group(2))]
+    out += [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?(?:[eE]-?\d+)?", a)]
+    return out
+
+
+def answer_ok(answer: str, value: float | None) -> bool:
+    """Does the written answer agree with what the steps compute? Lenient on purpose: rounding (5 %), sign,
+    and unit prefixes or percent (×10^±2,3,6,9) are fine; an answer with no number can't be checked → True."""
+    if value is None:
+        return True
+    nums = answer_numbers(answer)
+    if not nums:
+        return True
+    v = abs(value)
+    for w in (abs(n) for n in nums):
+        for k in (0, 2, -2, 3, -3, 6, -6, 9, -9):
+            if abs(v * 10 ** k - w) <= max(w * 0.05, 1e-12):
+                return True
+    return False
 
 
 def final_value(steps: list[dict], angle: str = "Deg") -> tuple[float | None, str, str]:
@@ -392,6 +484,7 @@ def topic_detail(db: Database, topic_id: int, uid: int | None = None, check: boo
     t["flashcard_count"] = db.one("SELECT COUNT(*) n FROM flashcards WHERE topic_id=?", (topic_id,))["n"]
     t["problem_count"] = db.one("SELECT COUNT(*) n FROM problems WHERE topic_id=?", (topic_id,))["n"]
     t["pool"] = pool_for(db, topic_id, uid)
+    t["lesson"] = lesson_for_key(db, t.get("pool_key"))
     return t
 
 
@@ -450,6 +543,7 @@ JSON_SCHEMA_HINT = """{
   ],
   "problems": [
     {
+      "level": "beginner|intermediate|advanced",
       "title": "<short title>",
       "question": "<exam-style question; inline math as $...$>",
       "given": ["<given value 1>", "<given value 2>"],
@@ -467,7 +561,7 @@ def build_prompt(course: str, topic: str, slide_title: str, text: str, n_questio
     text = re.sub(r"\n{3,}", "\n\n", text.strip())
     return f"""You are an experienced university exam writer for the engineering course "{course}".
 Using ONLY the lecture slide content below (topic: "{topic}", slide: "{slide_title}"), create:
-- {n_questions} exam-style NUMERICAL problems with full step-by-step solutions (increasing difficulty), and
+- {n_questions} exam-style NUMERICAL problems with full step-by-step solutions, and
 - 6 flashcards covering the key definitions, laws and formulas.
 
 Rules:
@@ -478,6 +572,9 @@ Rules:
    Write scientific notation as 6.022e23 and 1.6e-19. Angles are in degrees. Put every numerator and denominator in brackets.
    The app converts it to Casio fx-82MS key presses, so never use variables in casio_expr.
 4. Use SI units and 3 significant figures in final answers. Questions and solutions in English.
+5. Give every problem a "level" and mix them (about a third each, easiest first):
+   beginner = one formula, one step; intermediate = 2-3 steps or two ideas combined;
+   advanced = a multi-step exam question that links several concepts.
 
 JSON format:
 {JSON_SCHEMA_HINT}
@@ -554,9 +651,15 @@ def import_pack(db: Database, raw: str | dict, topic_id: int | None = None, cour
             steps = [{"text": steps}]
         steps = [s if isinstance(s, dict) else {"text": str(s)} for s in steps]
         p["steps"] = enrich_steps(steps, p.get("angle_mode", "Deg"))
+        p["level"] = level_norm(p.get("level") or p.get("difficulty")) or level_guess(p["steps"])
         for s in p["steps"]:
             if s.get("casio_error"):
                 errors.append(f"{p['title']}: casio_expr çevrilemedi ({s['casio_error']})")
+        value = final_value(p["steps"], p.get("angle_mode") or "Deg")[0]
+        if not answer_ok(p.get("answer", ""), value):
+            errors.append(f"{p['title']}: cevap ({p.get('answer', '')}) adımların sonucuyla ({value:.4g}) uyuşmuyor, "
+                          "soru alınmadı")
+            continue
         db.add_problem(topic_id, p, "ai")
         n_p += 1
     return {"topic_id": topic_id, "flashcards": n_c, "problems": n_p, "warnings": errors}

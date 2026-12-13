@@ -11,7 +11,7 @@ MEASUREMENT = LESSON(C, 1, "physics and measurement",
     r"Every physics answer is a number with a unit. This week is about SI units, converting between units, "
     r"checking equations with dimensions, and writing results with sensible significant figures.",
     [S("SI base units", r"Length: metre (m), mass: kilogram (kg), time: second (s). Other base units: ampere (A), kelvin (K), "
-       r"mole (mol), candela (cd). Every other unit is built from these, e.g. newton $1\ \text{N} = 1\ \text{kg·m/s}^2$."),
+       r"mole (mol), candela (cd). Every other unit is built from these, e.g. newton $1\ \text{N} = 1\ \text{kg}\cdot\text{m/s}^2$."),
      S("Prefixes (ön ekler)", r"Write very large or small numbers with prefixes or powers of ten: "
        r"nano $10^{-9}$, micro $10^{-6}$, milli $10^{-3}$, centi $10^{-2}$, kilo $10^{3}$, mega $10^{6}$, giga $10^{9}$."),
      S("Unit conversion (birim dönüşümü)", r"Multiply by a fraction equal to 1, arranged so the unwanted unit cancels: "
@@ -618,7 +618,7 @@ OSCILLATION = LESSON(C, 13, "oscillatory motion",
 GRAVITATION = LESSON(C, 14, "universal gravitation",
     "Universal Gravitation (Evrensel Çekim Yasası)",
     r"Every two masses attract with $F = Gm_1m_2/r^2$. The same law gives g on any planet, orbital speeds, Kepler's laws and escape speed.",
-    [S("Newton's law of gravitation", r"$F = G\dfrac{m_1m_2}{r^2}$, $G = 6.674\times10^{-11}\ \text{N·m}^2/\text{kg}^2$. "
+    [S("Newton's law of gravitation", r"$F = G\dfrac{m_1m_2}{r^2}$, $G = 6.674\times10^{-11}\ \text{N}\cdot\text{m}^2/\text{kg}^2$. "
        r"r is measured between centres. Double the distance → a quarter of the force."),
      S("Free-fall acceleration", r"At a planet's surface $g = GM/R^2$; at height h, $g = GM/(R+h)^2$."),
      S("Circular orbits", r"Gravity provides the centripetal force: $GMm/r^2 = mv^2/r$, so $v = \sqrt{GM/r}$ and "
@@ -664,3 +664,195 @@ GRAVITATION = LESSON(C, 14, "universal gravitation",
     ])
 
 LESSONS = [MEASUREMENT, ONE_D, VECTORS, TWO_D, NEWTON, CIRCULAR, WORK, ENERGY, ROTATION, ROLLING, STATICS, OSCILLATION, GRAVITATION]
+
+# ---------------------------------------------------------------------------------------------------------------
+# Extra questions so every week has 2 Beginner, 2 Intermediate and 2 Advanced questions (Emrah Hoca's request).
+# Beginner = one formula, one step · Intermediate = 2-3 steps / two ideas · Advanced = multi-step exam question.
+EXTRA = {
+    "physics and measurement": [
+        P("intermediate", "Flow rate in SI", "Water flows from a tap at 15 L/min. Express the flow rate in m³/s.",
+          ["Q = 15 L/min", "1 L = 10⁻³ m³"], "2.5 × 10⁻⁴ m³/s",
+          [ST("Litres to cubic metres", r"15\ \text{L} = 15\times10^{-3}\ \text{m}^3", "15*10^(-3)", "m³/min",
+              "1 L = 1 dm³ = 10⁻³ m³."),
+           ST("Minutes to seconds", r"Q = \frac{0.015\ \text{m}^3}{60\ \text{s}}", "0.015/60", "m³/s", "Divide by 60 s.")]),
+        P("advanced", "Mass of an iron ball", "An iron ball has radius 3.00 cm. Iron's density is 7.86 g/cm³. "
+          "Find the ball's mass in kilograms, to three significant figures.", ["r = 3.00 cm", "ρ = 7.86 g/cm³"], "≈ 0.889 kg",
+          [ST("Volume of the sphere", r"V = \tfrac43\pi r^3", "4/3*pi*3^3", "cm³", "Keep the radius in cm so the units match ρ."),
+           ST("Mass in grams", r"m = \rho V", "7.86*113.097", "g", ""),
+           ST("Grams to kilograms", r"m = \frac{888.9\ \text{g}}{1000}", "888.94/1000", "kg",
+              "Three significant figures, like 3.00 cm and 7.86 g/cm³.")]),
+    ],
+    "motion in one dimension": [
+        P("intermediate", "Catching the truck", "A car waits at a light. When it turns green the car accelerates at 2 m/s², "
+          "just as a truck passes it at a constant 20 m/s. When and where does the car catch the truck?",
+          ["a = 2 m/s²", "v_truck = 20 m/s"], "after 20 s, 400 m from the light",
+          [ST("Same position: ½at² = v t", r"\tfrac12 a t^2 = v t \Rightarrow t = \frac{2v}{a}", "2*20/2", "s",
+              "Set the two position equations equal; t = 0 is the other solution."),
+           ST("Distance travelled", r"x = v t", "20*20", "m", "")]),
+        P("advanced", "How deep is the well?", "You drop a stone into a well and hear the splash 3.0 s later. "
+          "Sound travels at 340 m/s. How deep is the well?", ["t_total = 3.0 s", "v_sound = 340 m/s", "g = 9.8 m/s²"],
+          "≈ 40.7 m",
+          [ST("Fall time t₁ + sound time h/340 = 3.0 s, with h = 4.9 t₁²", r"4.9t_1^2 + 340 t_1 - 1020 = 0", "", "",
+              "Write h two ways: the stone's fall and the sound's trip up."),
+           ST("Solve the quadratic for t₁ (positive root)", r"t_1 = \frac{-340+\sqrt{340^2+4(4.9)(1020)}}{2(4.9)}",
+              "(-340+sqrt(340^2+4*4.9*1020))/(2*4.9)", "s", ""),
+           ST("Depth", r"h = \tfrac12 g t_1^2", "4.9*2.8804^2", "m", "")]),
+    ],
+    "vectors": [
+        P("intermediate", "A two-leg walk", "You walk 3 km east, then 4 km at 60° north of east. "
+          "How far are you from the start, and in which direction?", ["A = 3 km at 0°", "B = 4 km at 60°"],
+          "≈ 6.08 km at 34.7° north of east",
+          [ST("x components", r"R_x = 3 + 4\cos60^\circ", "3+4*cos(60)", "km", ""),
+           ST("y components", r"R_y = 4\sin60^\circ", "4*sin(60)", "km", ""),
+           ST("Direction", r"\theta = \tan^{-1}\frac{R_y}{R_x}", "atan(3.4641/5)", "°", ""),
+           ST("Magnitude", r"R = \sqrt{R_x^2 + R_y^2}", "sqrt(5^2+3.4641^2)", "km", "")]),
+        P("advanced", "Parallelogram from a cross product", r"Find the area of the parallelogram formed by "
+          r"$\vec A = \hat i + 2\hat j + 3\hat k$ and $\vec B = 4\hat i - \hat j + 2\hat k$.", ["A = (1, 2, 3)", "B = (4, −1, 2)"],
+          "√230 ≈ 15.2",
+          [ST("x component of A × B", r"A_yB_z - A_zB_y", "2*2-3*(-1)", "", "Cover the x column and cross-multiply."),
+           ST("y component", r"A_zB_x - A_xB_z", "3*4-1*2", "", ""),
+           ST("z component", r"A_xB_y - A_yB_x", "1*(-1)-2*4", "", ""),
+           ST("Area = |A × B|", r"|\vec A\times\vec B| = \sqrt{7^2+10^2+(-9)^2}", "sqrt(7^2+10^2+9^2)", "",
+              "The magnitude of the cross product is the parallelogram's area.")]),
+    ],
+    "motion in two dimensions": [
+        P("intermediate", "Crossing a river", "A boat heads straight across an 80 m wide river at 4 m/s relative to the water. "
+          "The current flows at 3 m/s. How long does the crossing take and how far downstream does the boat land?",
+          ["w = 80 m", "v_boat = 4 m/s", "v_river = 3 m/s"], "20 s, 60 m downstream",
+          [ST("Only the boat's own velocity crosses the river", r"t = \frac{w}{v_{boat}}", "80/4", "s", ""),
+           ST("The current carries it sideways meanwhile", r"x = v_{river}\,t", "3*20", "m", "")]),
+        P("advanced", "Over the wall", "A ball is kicked at 20 m/s, 45° above the horizontal, toward a 7.0 m high wall "
+          "30 m away. How high is the ball when it reaches the wall? Does it clear it?",
+          ["v₀ = 20 m/s", "θ = 45°", "d = 30 m", "wall: 7.0 m"], "≈ 7.95 m, clears the wall",
+          [ST("Time to reach the wall", r"t = \frac{d}{v_0\cos\theta}", "30/(20*cos(45))", "s",
+              "Horizontal velocity is constant."),
+           ST("Height at that time", r"y = v_0\sin\theta\,t - \tfrac12 g t^2", "20*sin(45)*2.1213-4.9*2.1213^2", "m",
+              "Compare with 7.0 m.")]),
+    ],
+    "laws of motion": [
+        P("intermediate", "Pulling at an angle", "A 40 N rope pulls an 8 kg box at 30° above the horizontal on a frictionless "
+          "floor. Find the box's acceleration and the normal force.", ["F = 40 N", "θ = 30°", "m = 8 kg"],
+          "a ≈ 4.33 m/s², n = 58.4 N",
+          [ST("Horizontal: F cos θ = m a", r"a = \frac{F\cos\theta}{m}", "40*cos(30)/8", "m/s²", ""),
+           ST("Vertical: n + F sin θ = m g", r"n = mg - F\sin\theta", "8*9.8-40*sin(30)", "N",
+              "The rope lifts a little, so the floor pushes less than mg.")]),
+        P("advanced", "Block on a rough table pulled by a hanging mass", "A 4 kg block on a table (μk = 0.2) is tied over a "
+          "light pulley to a hanging 2 kg mass. Find the acceleration and the rope tension.",
+          ["m₁ = 4 kg (table)", "m₂ = 2 kg (hanging)", "μk = 0.2"], "a = 1.96 m/s², T ≈ 15.7 N",
+          [ST("Whole system: driving force minus friction", r"a = \frac{m_2 g - \mu_k m_1 g}{m_1 + m_2}",
+              "(2*9.8-0.2*4*9.8)/(4+2)", "m/s²", "Treat both blocks as one object moving along the rope."),
+           ST("Hanging mass: m₂g − T = m₂a", r"T = m_2(g - a)", "2*(9.8-1.96)", "N", "")]),
+    ],
+    "circular motion and applications of newtons laws": [
+        P("intermediate", "Flat curve", "What is the fastest a car can take a flat curve of radius 30 m if μs = 0.6?",
+          ["r = 30 m", "μs = 0.6"], "≈ 13.3 m/s",
+          [ST("Friction supplies the centripetal force", r"\mu_s m g = \frac{m v^2}{r}", "", "", "The mass cancels."),
+           ST("Solve for v", r"v = \sqrt{\mu_s g r}", "sqrt(0.6*9.8*30)", "m/s", "")]),
+        P("advanced", "Ball on a string in a vertical circle", "A 0.5 kg ball whirls in a vertical circle of radius 1.2 m. "
+          "At the top its speed is 5 m/s. Find the string tension there, and the slowest speed at the top that keeps the "
+          "string taut.", ["m = 0.5 kg", "r = 1.2 m", "v_top = 5 m/s"], "T ≈ 5.52 N, v_min ≈ 3.43 m/s",
+          [ST("At the top both T and mg point to the centre", r"T = \frac{m v^2}{r} - m g", "0.5*5^2/1.2-0.5*9.8", "N", ""),
+           ST("Slowest speed: T = 0, gravity alone is centripetal", r"v_{min} = \sqrt{g r}", "sqrt(9.8*1.2)", "m/s", "")]),
+    ],
+    "work and kinetic energy": [
+        P("intermediate", "Dragging a crate", "A 30 N horizontal pull drags a 5 kg crate 8 m across a floor with μk = 0.3, "
+          "starting from rest. Find the net work and the final speed.", ["F = 30 N", "m = 5 kg", "d = 8 m", "μk = 0.3"],
+          "W_net = 122.4 J, v ≈ 7.0 m/s",
+          [ST("Net work = pull work − friction work", r"W_{net} = F d - \mu_k m g d", "30*8-0.3*5*9.8*8", "J", ""),
+           ST("Work–energy theorem from rest", r"v = \sqrt{\frac{2W_{net}}{m}}", "sqrt(2*122.4/5)", "m/s", "")]),
+        P("advanced", "Variable force", r"A force $F = (4x + 3x^2)$ N acts along x on a 0.5 kg particle. At x = 1 m the particle "
+          r"moves at 2 m/s. Find the work from x = 1 m to x = 3 m and the speed at x = 3 m.",
+          ["F(x) = 4x + 3x² N", "m = 0.5 kg", "v₁ = 2 m/s"], "W = 42 J, v ≈ 13.1 m/s",
+          [ST("Integrate the force", r"W = \int_1^3 (4x + 3x^2)\,dx = \left[2x^2 + x^3\right]_1^3", "(2*3^2+3^3)-(2*1^2+1^3)",
+              "J", "Area under the F–x graph."),
+           ST("Final kinetic energy", r"K_f = \tfrac12 m v_1^2 + W", "0.5*0.5*2^2+42", "J", ""),
+           ST("Final speed", r"v = \sqrt{\frac{2K_f}{m}}", "sqrt(2*43/0.5)", "m/s", "")]),
+    ],
+    "potential energy and conservation of energy": [
+        P("intermediate", "Rough ramp", "A 3 kg block slides from rest down a 5 m long ramp inclined at 30° with μk = 0.2. "
+          "How fast is it moving at the bottom?", ["m = 3 kg", "L = 5 m", "θ = 30°", "μk = 0.2"], "≈ 5.66 m/s",
+          [ST("Height lost", r"h = L\sin\theta", "5*sin(30)", "m", ""),
+           ST("Potential energy released", r"\Delta U = m g h", "3*9.8*2.5", "J", ""),
+           ST("Energy taken by friction", r"W_f = \mu_k m g\cos\theta\, L", "0.2*3*9.8*cos(30)*5", "J",
+              "On a slope the normal force is mg cos θ."),
+           ST("What is left is kinetic", r"v = \sqrt{\frac{2(\Delta U - W_f)}{m}}", "sqrt(2*(73.5-25.461)/3)", "m/s", "")]),
+        P("advanced", "Bungee jump", "A 70 kg jumper steps off a bridge on a bungee cord of unstretched length 15 m and "
+          "k = 200 N/m. How far does the cord stretch at the lowest point?", ["m = 70 kg", "L = 15 m", "k = 200 N/m"],
+          "x ≈ 14.1 m (≈ 29.1 m below the bridge)",
+          [ST("Energy: gravity over (L + x) all goes into the cord", r"m g (L + x) = \tfrac12 k x^2", "", "",
+              "At the lowest point the jumper is momentarily at rest."),
+           ST("As a quadratic", r"100x^2 - 686x - 10290 = 0", "", "", "½·200 = 100, 70·9.8 = 686, 686·15 = 10290."),
+           ST("Positive root", r"x = \frac{686 + \sqrt{686^2 + 4(100)(10290)}}{2(100)}", "(686+sqrt(686^2+4*100*10290))/200",
+              "m", "")]),
+    ],
+    "rotation of a rigid object about a fixed axis": [
+        P("intermediate", "Spinning a disk", "A 40 N force pulls tangentially on the rim of a solid disk (M = 10 kg, R = 0.5 m) "
+          "on a fixed axle. Find the angular acceleration.", ["F = 40 N", "M = 10 kg", "R = 0.5 m"], "α = 16 rad/s²",
+          [ST("Torque", r"\tau = F R", "40*0.5", "N·m", ""),
+           ST("Moment of inertia of a solid disk", r"I = \tfrac12 M R^2", "0.5*10*0.5^2", "kg·m²", ""),
+           ST("Newton's law for rotation", r"\alpha = \frac{\tau}{I}", "20/1.25", "rad/s²", "")]),
+        P("advanced", "Bucket on a windlass", "A 2 kg bucket hangs from a rope wound on a solid cylinder (M = 6 kg, R = 0.2 m) "
+          "that turns freely. Find the bucket's acceleration, the rope tension, and its speed after falling 2 m from rest.",
+          ["m = 2 kg", "M = 6 kg", "R = 0.2 m", "h = 2 m"], "a = 3.92 m/s², T = 11.76 N, v ≈ 3.96 m/s",
+          [ST("Bucket: mg − T = ma; cylinder: TR = ½MR²·(a/R)", r"a = \frac{m g}{m + M/2}", "2*9.8/(2+6/2)", "m/s²",
+              "The cylinder's torque equation gives T = ½Ma."),
+           ST("Rope tension", r"T = m(g - a)", "2*(9.8-3.92)", "N", ""),
+           ST("Speed after 2 m", r"v = \sqrt{2 a h}", "sqrt(2*3.92*2)", "m/s", "")]),
+    ],
+    "rolling motion and angular momentum": [
+        P("intermediate", "Energy of a rolling cylinder", "A 4 kg solid cylinder rolls without slipping at 3 m/s. "
+          "Find its total kinetic energy.", ["M = 4 kg", "v = 3 m/s", "I = ½MR²"], "27 J (18 J + 9 J)",
+          [ST("Translational part", r"K_t = \tfrac12 M v^2", "0.5*4*3^2", "J", ""),
+           ST("Rotational part, with ω = v/R", r"K_r = \tfrac12\left(\tfrac12 M R^2\right)\frac{v^2}{R^2} = \tfrac14 M v^2",
+              "0.25*4*3^2", "J", "R cancels."),
+           ST("Total", r"K = K_t + K_r", "18+9", "J", "")]),
+        P("advanced", "Bullet into a rod", "A 10 g bullet at 300 m/s hits and sticks in the end of a 1.2 m, 2 kg rod that can turn "
+          "about its centre. The bullet's path is perpendicular to the rod. Find the rod's angular speed just after.",
+          ["m = 0.010 kg", "v = 300 m/s", "L = 1.2 m", "M = 2 kg"], "≈ 7.39 rad/s",
+          [ST("Angular momentum of the bullet about the centre", r"L = m v \tfrac{L}{2}", "0.01*300*0.6", "kg·m²/s", ""),
+           ST("Moment of inertia after: rod + bullet at the end", r"I = \tfrac1{12} M L^2 + m\left(\tfrac L2\right)^2",
+              "2*1.2^2/12+0.01*0.6^2", "kg·m²", ""),
+           ST("Conservation of angular momentum", r"\omega = \frac{L}{I}", "1.8/0.2436", "rad/s",
+              "Linear momentum is not conserved here: the axle pushes back.")]),
+    ],
+    "static equilibrium and elasticity": [
+        P("beginner", "Wrench torque", "You push 80 N perpendicular to a wrench, 0.25 m from the bolt. What torque do you apply?",
+          ["F = 80 N", "r = 0.25 m"], "20 N·m", [ST("τ = r F (perpendicular)", r"\tau = r F", "0.25*80", "N·m", "")]),
+        P("advanced", "Sign on a hinged beam", "A uniform 2 m, 10 kg beam is hinged to a wall and held horizontal by a cable from "
+          "its far end to the wall, 30° above the beam. A 25 kg sign hangs from the far end. Find the cable tension and the "
+          "force of the hinge.", ["L = 2 m", "M = 10 kg", "m = 25 kg", "θ = 30°"], "T = 588 N, hinge ≈ 512 N",
+          [ST("Torques about the hinge", r"T\sin\theta\,L = M g\tfrac L2 + m g L", "(10*9.8*1+25*9.8*2)/(2*sin(30))", "N",
+              "Taking torques about the hinge removes its unknown force."),
+           ST("Hinge, horizontal: balances the cable's pull", r"H_x = T\cos\theta", "588*cos(30)", "N", ""),
+           ST("Hinge, vertical", r"H_y = (M + m) g - T\sin\theta", "35*9.8-588*sin(30)", "N", ""),
+           ST("Hinge force magnitude", r"H = \sqrt{H_x^2 + H_y^2}", "sqrt(509.22^2+49^2)", "N", "")]),
+    ],
+    "oscillatory motion": [
+        P("intermediate", "Maximum speed and acceleration", "A 0.5 kg mass on a spring (k = 200 N/m) oscillates with amplitude "
+          "5 cm. Find its maximum speed and maximum acceleration.", ["m = 0.5 kg", "k = 200 N/m", "A = 0.05 m"],
+          "v_max = 1 m/s, a_max = 20 m/s²",
+          [ST("Angular frequency", r"\omega = \sqrt{k/m}", "sqrt(200/0.5)", "rad/s", ""),
+           ST("Maximum speed (at x = 0)", r"v_{max} = A\omega", "0.05*20", "m/s", ""),
+           ST("Maximum acceleration (at x = ±A)", r"a_{max} = A\omega^2", "0.05*20^2", "m/s²", "")]),
+        P("advanced", "Speed partway through", "A 2 kg mass on a spring (k = 800 N/m) oscillates with amplitude 0.10 m. "
+          "Find the total energy and the speed when x = 0.06 m.", ["m = 2 kg", "k = 800 N/m", "A = 0.10 m", "x = 0.06 m"],
+          "E = 4 J, v = 1.6 m/s",
+          [ST("Total energy", r"E = \tfrac12 k A^2", "0.5*800*0.1^2", "J", ""),
+           ST("Energy: ½mv² + ½kx² = ½kA²", r"v = \sqrt{\frac{k}{m}\left(A^2 - x^2\right)}", "sqrt(800/2*(0.1^2-0.06^2))",
+              "m/s", "")]),
+    ],
+    "universal gravitation": [
+        P("beginner", "g on Earth", "Use M = 5.97 × 10²⁴ kg and R = 6.37 × 10⁶ m to find g at Earth's surface.",
+          ["G = 6.67 × 10⁻¹¹ N·m²/kg²", "M = 5.97 × 10²⁴ kg", "R = 6.37 × 10⁶ m"], "≈ 9.81 m/s²",
+          [ST("g = GM/R²", r"g = \frac{GM}{R^2}", "6.67*10^(-11)*5.97*10^24/(6.37*10^6)^2", "m/s²", "")]),
+        P("advanced", "Escape speed", "Find Earth's escape speed. A probe leaves the surface at 15 km/s; what is its speed "
+          "far from Earth (ignore the Sun and air)?", ["M = 5.97 × 10²⁴ kg", "R = 6.37 × 10⁶ m", "v₀ = 15 km/s"],
+          "v_esc ≈ 11.2 km/s, far away ≈ 10.0 km/s",
+          [ST("Escape speed: ½mv² = GMm/R", r"v_{esc} = \sqrt{\frac{2GM}{R}}", "sqrt(2*6.67*10^(-11)*5.97*10^24/(6.37*10^6))",
+              "m/s", ""),
+           ST("Energy: ½v₀² − GM/R = ½v∞², so v∞² = v₀² − v_esc²", r"v_\infty = \sqrt{v_0^2 - v_{esc}^2}",
+              "sqrt(15^2-11.18^2)", "km/s", "Work in km/s for both speeds.")]),
+    ],
+}
+for _les in LESSONS:
+    _les["problems"] += EXTRA.get(_les["topic"], [])

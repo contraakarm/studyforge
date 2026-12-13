@@ -145,7 +145,11 @@ kbd { font-family: ui-monospace, monospace; font-size: .7rem; padding: .05rem .3
   table { font-size: .8rem; }
   #brTopic, #brSlide { flex: 1 1 100%; }
 }
-.level-kolay { color: #5eead4; } .level-orta { color: #fcd34d; } .level-zor { color: #fda4af; }
+.level-beginner { --lv: #5eead4; } .level-intermediate { --lv: #fcd34d; } .level-advanced { --lv: #fda4af; }
+.level-tag { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; font-weight: 600; color: var(--lv);
+  background: color-mix(in srgb, var(--lv) 12%, transparent); border: 1px solid color-mix(in srgb, var(--lv) 35%, transparent);
+  border-radius: 999px; padding: .1rem .55rem; }
+.level-dot { width: .5rem; height: .5rem; border-radius: 99px; background: var(--lv, #64748b); flex-shrink: 0; }
 
 /* library: each course is a coloured block so you always see which course you're in */
 .course-group { margin-top: 1rem; }
@@ -156,3 +160,8 @@ kbd { font-family: ui-monospace, monospace; font-size: .7rem; padding: .05rem .3
   background: color-mix(in srgb, var(--cc) 16%, transparent); }
 .course-group .tree-topic { margin-left: .7rem; border-left: 1px solid color-mix(in srgb, var(--cc) 30%, transparent); border-radius: 0 .6rem .6rem 0; font-size: .82rem; }
 .course-group .tree-topic.active { box-shadow: inset 3px 0 0 var(--cc); background: color-mix(in srgb, var(--cc) 9%, transparent); }
+/* photo / note matched to a course lesson (topic page) */
+.lesson-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; text-align: left; font-size: .8rem;
+  color: var(--mint); background: rgba(94,234,212,.08); border: 1px solid rgba(94,234,212,.28); border-radius: .75rem;
+  padding: .45rem .8rem; transition: .15s; }
+.lesson-link:hover { background: rgba(94,234,212,.16); border-color: var(--mint-2); }

@@ -47,7 +47,8 @@ PROMPT = """Sen bir ders notu asistanısın. Ekteki {n} fotoğraf bir öğrencin
 {{
   "topic": "<konunun kısa, anlamlı başlığı (ör. 'Ohm Kanunu ve Dirençler')>",
   "pool_key": "<konunun standart, genel adı, küçük harf (ör. 'ohm kanunu', 'eğik atış', 'limit ve süreklilik')>",
-  "level": "kolay|orta|zor",
+  "lesson_key": "<aşağıdaki DERS LİSTESİ'nden bu notlara uyan anahtar, birebir aynı yaz; hiçbiri uymuyorsa boş>",
+  "level": "beginner|intermediate|advanced",
   "level_reason": "<tahtadaki örneklerin zorluğu hakkında tek cümle>",
   "summary": "<1-2 cümle: bu notlarda ne anlatılıyor>",
   "pages": [
@@ -63,7 +64,8 @@ PROMPT = """Sen bir ders notu asistanısın. Ekteki {n} fotoğraf bir öğrencin
     {{"front": "<soru ya da kavram>", "back_latex": "<formül, yoksa boş>", "back_text": "<kısa cevap>"}}
   ],
   "problems": [
-    {{"title": "<kısa başlık>", "question": "<sınav tarzı YENİ soru; satır içi matematik $...$>",
+    {{"level": "beginner|intermediate|advanced", "title": "<kısa başlık>",
+      "question": "<sınav tarzı YENİ soru; satır içi matematik $...$>",
       "given": ["<verilen 1>"], "answer": "<sonuç ve birimi>", "angle_mode": "Deg",
       "steps": [{{"text": "<bu adım ne yapıyor>", "latex": "<kullanılan formül>",
                   "casio_expr": "<sadece sayılarla düz aritmetik, ör. (12/4)*2 ; değişken yok>", "unit": "<birim>"}}]}}
@@ -77,9 +79,16 @@ Kurallar:
 - Çözülmüş soru varsa "example" olarak, adımlarıyla birlikte "body" içine yaz.
 - Her önemli formül ve tanım için bir flashcard yaz.
 - "level": tahtadaki örnek/soruların zorluğu (örnek yoksa anlatılan konunun seviyesi).
-- "problems": tahtadakilerle AYNI konu ve AYNI zorlukta {nq} YENİ, sayısal, adım adım çözümlü soru üret
-  (tahtadaki soruları kopyalama). Sayısal cevabı doğru hesapla; son adımın casio_expr'i cevabı versin.
-- Fotoğraf boşsa ya da ders notu değilse o fotoğraf için pages'e boş "text" yaz, item ekleme."""
+- "problems": tahtadakilerle AYNI konuda {nq} YENİ, sayısal, adım adım çözümlü soru üret (tahtadaki soruları
+  kopyalama). Seviyeler: beginner = tek formül, tek adım; intermediate = 2-3 adım ya da iki formülü birleştirme;
+  advanced = çok adımlı, kavramları birleştiren sınav sorusu. Çoğunluğu tahtadaki seviyede olsun, en az bir
+  beginner ve bir advanced da ekle; her sorunun "level" alanını doldur. Sayısal cevabı doğru hesapla; son adımın casio_expr'i cevabı versin.
+- Fotoğraf boşsa ya da ders notu değilse o fotoğraf için pages'e boş "text" yaz, item ekleme.
+- "lesson_key": notların anlattığı konu listedeki derslerden biriyse onun anahtarını yaz (tırnak içindeki metin);
+  emin değilsen ya da konu listede yoksa boş bırak.
+
+DERS LİSTESİ (anahtar · ders ve hafta · başlık):
+{catalog}"""
 
 
 def _available_models(key: str) -> list[str]:
@@ -231,7 +240,7 @@ Dönüş biçimi ve kurallar aşağıdaki ile AYNI, sadece JSON döndür.
 
 
 def _merge(out: dict, res: dict, start: int, n: int) -> None:
-    for k in ("topic", "pool_key", "level", "level_reason"):
+    for k in ("topic", "pool_key", "lesson_key", "level", "level_reason"):
         out[k] = out[k] or str(res.get(k) or "").strip()
     if res.get("summary"):
         out["summary"] = (out["summary"] + " " + str(res["summary"]).strip()).strip()
@@ -246,7 +255,7 @@ def _merge(out: dict, res: dict, start: int, n: int) -> None:
 
 
 def _empty() -> dict:
-    return {"topic": "", "pool_key": "", "level": "", "level_reason": "", "summary": "", "pages": [],
+    return {"topic": "", "pool_key": "", "lesson_key": "", "level": "", "level_reason": "", "summary": "", "pages": [],
             "items": [], "flashcards": [], "problems": []}
 
 
@@ -258,8 +267,11 @@ def _key(key: str | None) -> str:
 
 
 def _done(out: dict) -> dict:
-    if out["level"] not in ("kolay", "orta", "zor"):
-        out["level"] = ""
+    from .levels import norm
+    out["level"] = norm(out["level"], "")
+    lvl = out["level"] or "intermediate"
+    for p in out["problems"]:
+        p["level"] = norm(p.get("level"), lvl)
     return out
 
 
@@ -270,7 +282,8 @@ def analyze(images: list[bytes], course: str = "", key: str | None = None, mode:
     out = _empty()
     for start in range(0, len(images), BATCH):
         chunk = images[start:start + BATCH]
-        parts: list = [{"text": PROMPT.format(n=len(chunk), course=course or "?", nq=questions)}]
+        parts: list = [{"text": PROMPT.format(n=len(chunk), course=course or "?", nq=questions,
+                                                catalog=_catalog(course))}]
         for i, img in enumerate(chunk, 1):
             parts.append({"text": f"Fotoğraf {i}:"})
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(img).decode()}})
@@ -304,10 +317,15 @@ def analyze_text(pages: list[str], course: str = "", key: str | None = None, mod
     for start, chunk in chunks:
         body = "\n\n".join(f"=== Sayfa {k} ===\n{t}" for k, t in enumerate(chunk, 1))
         prompt = (TEXT_PROMPT.format(n=len(chunk), course=course or "?")
-                  + PROMPT.format(n=len(chunk), course=course or "?", nq=questions))
+                  + PROMPT.format(n=len(chunk), course=course or "?", nq=questions, catalog=_catalog(course)))
         _merge(out, _call(key, [{"text": prompt}, {"text": body}], mode=mode), start, len(chunk))
     out["pages_read"] = sum(len(c) for _, c in chunks)
     return _done(out)
+
+
+def _catalog(course: str) -> str:
+    from .topic_match import prompt_list
+    return prompt_list(course)
 
 
 def _photo(d: dict, start: int, n: int) -> int:
@@ -332,7 +350,7 @@ Bu konu için Türkçe, sade ve sınav odaklı bir KONU ANLATIMI hazırla. SADEC
                 "steps": [{{"text": "<adım>", "latex": "<formül/işlem>"}}], "answer": "<cevap ve birim>"}}],
   "mistakes": ["<öğrencilerin sık yaptığı hata ve doğrusu>"],
   "problems": [
-    {{"level": "kolay|orta|zor", "title": "<kısa başlık>", "question": "<YENİ soru, $...$>", "given": ["<verilen>"],
+    {{"level": "beginner|intermediate|advanced", "title": "<kısa başlık>", "question": "<YENİ soru, $...$>", "given": ["<verilen>"],
       "answer": "<sonuç ve birim>", "angle_mode": "Deg",
       "steps": [{{"text": "<öğrenciye bu adımda ne yapacağını söyle>", "latex": "<kullanılacak formül>",
                  "casio_expr": "<sadece sayılarla düz aritmetik, ör. (12/4)*2>", "unit": "<birim>",
@@ -340,7 +358,7 @@ Bu konu için Türkçe, sade ve sınav odaklı bir KONU ANLATIMI hazırla. SADEC
   ]
 }}
 
-Kurallar: 4-6 bölüm, temel formüllerin hepsi, 2 çözümlü örnek, 3-5 sık hata. "problems": 2 kolay, 2 orta, 2 zor;
+Kurallar: 4-6 bölüm, temel formüllerin hepsi, 2 çözümlü örnek, 3-5 sık hata. "problems": 2 beginner (tek formül), 2 intermediate (2-3 adım), 2 advanced (çok adımlı, kavramları birleştiren);
 her adımın casio_expr'i o adımın ara sonucunu versin, son adım cevabı versin; sayıları doğru hesapla."""
 
 
@@ -351,4 +369,41 @@ def lesson(topic: str, course: str = "", context: str = "", key: str | None = No
     data = _call(key, [{"text": prompt}], timeout=180, mode=mode)
     if not data.get("sections") and not data.get("problems"):
         raise VisionError("Yapay zekâ bu konu için anlatım üretemedi, konu adını biraz daha açık yazmayı dene.")
+    return data
+
+
+MORE_PROMPT = """You write exam questions for the university course "{course}", topic "{topic}".
+A student has solved every {level} question we have on this topic and asked for one more.
+Write ONE new {level} numerical question on the same topic. Levels:
+- beginner: one formula, one calculation step;
+- intermediate: 2-3 steps, or two ideas combined;
+- advanced: a multi-step exam question that links several concepts.
+
+Existing questions at this level (do NOT repeat them or just change their numbers; use a new situation):
+{examples}
+
+Write in the same language as the existing questions. Return ONLY this JSON:
+{{"level": "{level}", "title": "<short title>", "question": "<the question; inline math as $...$>",
+  "given": ["<given value>"], "answer": "<final answer with unit>", "angle_mode": "Deg",
+  "steps": [{{"text": "<what this step does>", "latex": "<formula used, KaTeX>",
+             "casio_expr": "<plain arithmetic with numbers only, e.g. (12/4)*2>", "unit": "<unit>",
+             "hint": "<short hint that does not give the answer>"}}]}}
+
+Rules: compute every number correctly; each step's casio_expr gives that step's result and the last step gives the
+final answer; use only numbers, + - * / ^ ( ), sqrt, sin, cos, tan, asin, acos, atan, ln, log, exp, pi
+(write 6.022*10^23, not 6.022e23); angles in degrees unless angle_mode is "Rad"."""
+
+
+def more_problem(topic: str, course: str, level: str, examples: list[dict], key: str | None = None,
+                 mode: str = "neon") -> dict:
+    """One brand-new question at ``level`` for a topic whose questions at that level are used up."""
+    key = _key(key)
+    ex = "\n".join(f"- {e.get('title', '')}: {str(e.get('question', ''))[:300]}" for e in examples[:6]) or "- (none yet)"
+    data = _call(key, [{"text": MORE_PROMPT.format(course=course or "?", topic=topic, level=level, examples=ex)}],
+                 timeout=120, mode=mode)
+    if isinstance(data.get("problems"), list) and data["problems"]:
+        data = data["problems"][0]
+    if not data.get("question") or not data.get("steps"):
+        raise VisionError("Yapay zekâ bu konu için yeni bir soru yazamadı, biraz sonra tekrar dene.")
+    data["level"] = level
     return data

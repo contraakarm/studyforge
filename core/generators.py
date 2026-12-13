@@ -333,16 +333,27 @@ GENERATORS: dict[str, tuple[str, str, Callable[[random.Random], dict]]] = {
     "math_trig": ("Calculus 1", "Right-triangle trigonometry", math_trig),
     "math_exponential": ("Calculus 1", "Exponential equation (ln)", math_exponential),
 }
+# difficulty of each generator's questions (Beginner / Intermediate / Advanced)
+GEN_LEVEL = {
+    "phys_kinematics": "beginner", "phys_vectors": "beginner", "phys_freefall": "beginner",
+    "phys_projectile": "intermediate", "phys_spring": "intermediate", "phys_incline": "advanced",
+    "chem_particles": "beginner", "chem_molarity": "beginner", "chem_dilution": "beginner",
+    "chem_yield": "intermediate", "chem_ideal_gas": "intermediate", "chem_limiting": "advanced",
+    "math_quadratic": "beginner", "math_trig": "beginner", "math_derivative": "intermediate",
+    "math_integral": "intermediate", "math_exponential": "intermediate", "math_system": "advanced",
+}
 COURSE_ICON = {"Physics 1": "🧲", "General Chemistry 1": "⚗️", "Calculus 1": "📐"}
 
 
 def catalog() -> list[dict]:
-    return [{"key": k, "course": c, "title": t} for k, (c, t, _) in GENERATORS.items()]
+    return [{"key": k, "course": c, "title": t, "level": GEN_LEVEL.get(k, "intermediate")}
+            for k, (c, t, _) in GENERATORS.items()]
 
 
 def generate(keys: list[str] | None = None, course: str | None = None, count: int = 5,
-             seed: int | None = None) -> list[dict]:
-    pool = [k for k, (c, _, _) in GENERATORS.items() if (not keys or k in keys) and (not course or c == course)]
+             seed: int | None = None, levels: list[str] | None = None) -> list[dict]:
+    pool = [k for k, (c, _, _) in GENERATORS.items() if (not keys or k in keys) and (not course or c == course)
+            and (not levels or GEN_LEVEL.get(k, "intermediate") in levels)]
     if not pool:
         raise ValueError("Bu seçim için soru üretici yok")
     r = random.Random(seed)
@@ -354,5 +365,6 @@ def generate(keys: list[str] | None = None, course: str | None = None, count: in
         p["steps"] = enrich_steps(p["steps"], p["angle_mode"])
         p["generator"] = key
         p["course"] = GENERATORS[key][0]
+        p["level"] = GEN_LEVEL.get(key, "intermediate")
         out.append(p)
     return out

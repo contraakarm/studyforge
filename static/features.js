@@ -122,9 +122,15 @@ async function renderExamSetup() {
 async function startExam() {
   const topic_ids = $$("[data-ext]:checked").map((x) => +x.dataset.ext);
   const courses = $$("[data-exc]:checked").map((x) => x.dataset.exc);
-  const body = { topic_ids, courses: topic_ids.length ? [] : courses, count: +$("#exCount").value || 8,
+  const levels = $$("[data-exl]:checked").map((x) => x.dataset.exl);
+  if (!levels.length) return toast("En az bir seviye seç", "err");
+  const body = { topic_ids, courses: topic_ids.length ? [] : courses, levels: levels.length === 3 ? [] : levels, count: +$("#exCount").value || 8,
     minutes: +$("#exMinutes").value || 30, fresh: +$("#exFresh").value || 0 };
   if (!topic_ids.length && !courses.length) return toast("En az bir ders ya da konu seç", "err");
+  return runExam(body);
+}
+/** Start an exam from a ready request body (exam tab form, or the final prep page). */
+async function runExam(body) {
   let ex;
   try { ex = await api("/api/exams", { method: "POST", json: body }); } catch (e) { return toast(esc(e.message), "err"); }
   $("#examSetup").classList.add("hidden");
@@ -137,6 +143,7 @@ async function startExam() {
       <div class="card p-5">
         <div class="text-xs text-indigo-300 uppercase tracking-wider">Soru ${i + 1} · ${esc(q.course)} · ${esc(q.topic)}</div>
         <div class="text-slate-100 mt-2 leading-relaxed exq">${esc(q.question)}</div>
+        ${window.problemFig ? problemFig(q.pool_key, q.title) : ""}
         ${q.given && q.given.length ? `<div class="flex flex-wrap gap-2 mt-2">${q.given.map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div>` : ""}
         <div class="mt-3 text-sm text-slate-400">İstenen değer: <span class="text-slate-200">${esc(q.ask || "son sonuç")}</span></div>
         <div class="flex items-center gap-2 mt-2"><input data-ans="${q.id}" class="field font-mono w-56 select-text" placeholder="sayı, ör. 34.6 veya 8.36e23"><span class="text-slate-400 text-sm">${esc(q.unit || "")}</span></div>

@@ -67,8 +67,17 @@ async function analyzeDoc(topicId, onStatus = () => {}) {
   catch (e) { toast(`Doküman kaydedildi ama yapay zekâ analizi yapılamadı: ${esc(e.message)}`, "err"); return null; }
 }
 
-function aiSummary(title, c = {}) {
-  return `✅ <b>${esc(title)}</b>: ${c.equation || 0} formül · ${c.definition || 0} tanım · ${c.law || 0} yasa · ${c.flashcards || 0} kart · ${c.problems || 0} yeni soru`;
+/** "📖 Physics 1 · Hafta 6 · Work and Kinetic Energy" when the notes matched a course lesson. */
+function lessonLine(l) {
+  if (!l) return "";
+  return `<br>📖 Konu bulundu: <b>${esc(l.course || "")}${l.week ? ` · Hafta ${l.week}` : ""} · ${esc(l.title)}</b>`;
+}
+
+/** Questions the AI got wrong (written answer ≠ its own calculation) are dropped; say how many. */
+function rejectedLine(c) { return c.rejected ? ` · <span class="text-amber-300">${c.rejected} soru cevabı tutmadığı için alınmadı</span>` : ""; }
+
+function aiSummary(title, c = {}, lesson = null) {
+  return `✅ <b>${esc(title)}</b>: ${c.equation || 0} formül · ${c.definition || 0} tanım · ${c.law || 0} yasa · ${c.flashcards || 0} kart · ${c.problems || 0} yeni soru${rejectedLine(c)}${lessonLine(lesson)}`;
 }
 
 /** Upload photos as one topic, then read them. Returns {topic_id, title, counts}. */
@@ -79,19 +88,19 @@ async function uploadPhotos(files, course, title, onStatus = () => {}) {
   fd.append("title", title || "");
   onStatus(`⬆︎ ${files.length} fotoğraf yükleniyor…`);
   const up = await api("/api/upload-images", { method: "POST", body: fd });
-  let counts = up.counts, name = up.title;
+  let counts = up.counts, name = up.title, lesson = null;
   try {
     const r = await readPhotos(up.topic_id, up.pages, onStatus);
-    counts = r.counts; name = r.title || name;
+    counts = r.counts; name = r.title || name; lesson = r.lesson || null;
   } catch (e) {
     toast(`Fotoğraflar kaydedildi ama okunamadı: ${esc(e.message)}`, "err");
   }
-  return { topic_id: up.topic_id, title: name, counts };
+  return { topic_id: up.topic_id, title: name, counts, lesson };
 }
 
 function photoSummary(r) {
   const c = r.counts || {};
-  return `✅ <b>${esc(r.title)}</b>: ${c.pages || 0} fotoğraf · ${c.words || 0} kelime · ${c.equation || 0} formül · ${c.definition || 0} tanım · ${c.flashcards || 0} kart${c.problems ? ` · ${c.problems} yeni soru` : ""}`;
+  return `✅ <b>${esc(r.title)}</b>: ${c.pages || 0} fotoğraf · ${c.words || 0} kelime · ${c.equation || 0} formül · ${c.definition || 0} tanım · ${c.flashcards || 0} kart${c.problems ? ` · ${c.problems} yeni soru` : ""}${rejectedLine(c)}${lessonLine(r.lesson)}`;
 }
 
 /** Re-run OCR for an existing photo topic (button on the topic page). */
@@ -101,7 +110,7 @@ async function rerunOcr(t) {
   toast((await aiPhotos()) ? "🤖 Yapay zekâ fotoğrafları yeniden okuyor… (20-60 sn)" : "🔎 Yazı tanıma yeniden çalışıyor…");
   try {
     const r = await readPhotos(t.id, pages, () => {});
-    toast(photoSummary({ title: r.title || t.title, counts: r.counts }));
+    toast(photoSummary({ title: r.title || t.title, counts: r.counts, lesson: r.lesson }));
     await openTopic(t.id);
   } catch (e) { toast(`❌ ${esc(e.message)}`, "err"); }
 }

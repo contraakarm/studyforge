@@ -1,5 +1,5 @@
 /* StudyForge · created by cont — Konu anlatımı + adım adım çözdürme + çalışma kaydı */
-const LV = { kolay: "🟢 Kolay", orta: "🟡 Orta", zor: "🔴 Zor" };
+const LV = new Proxy({}, { get: (_, l) => LEVEL_TXT[lvl(l)] || "" });  // Beginner / Intermediate / Advanced
 const L = { lesson: null, pi: 0, step: 0, track: [], t0: 0, busy: false };
 
 function numOk(input, value) {
@@ -125,6 +125,7 @@ function renderSolve() {
   box.innerHTML = `<div class="card p-5">
     <div class="text-xs text-slate-400">${LV[p.level] || ""} · ${esc(p.title || "")}</div>
     <div class="mt-2 text-slate-100 leading-relaxed select-text">${esc(p.question)}</div>
+    ${window.problemFig ? problemFig(L.lesson.pool_key, p.title) : ""}
     ${p.given && p.given.length ? `<div class="flex flex-wrap gap-2 mt-3">${p.given.map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div>` : ""}
     <div class="grid gap-3 mt-4">${steps.map((s, i) => {
       if (i > L.step) return "";
@@ -148,7 +149,10 @@ function renderSolve() {
     ${done ? `<div class="mt-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
         <div class="text-emerald-200 font-semibold">Cevap: ${esc(p.answer || "")}</div>
         <div class="text-sm text-slate-300 mt-1">${L.track.filter((t) => t.ok && !t.reveal).length} / ${steps.length} adımı kendin buldun · ${L.track.filter((t) => t.hint).length} ipucu</div>
-        ${L.pi + 1 < L.lesson.problems.length ? `<button class="btn-primary mt-3" data-lact="next">Sonraki soru →</button>` : `<div class="mt-2 text-white">🎉 Bu konunun bütün sorularını bitirdin!</div>`}</div>` : ""}
+        <div class="flex flex-wrap gap-2 mt-3">
+          ${L.pi + 1 < L.lesson.problems.length ? `<button class="btn-primary" data-lact="next">Sonraki soru →</button>` : `<div class="text-white self-center">🎉 Bu konunun bütün sorularını bitirdin!</div>`}
+          <button class="btn-ghost" data-lact="more">➕ ${esc((LEVEL_TXT[lvl(p.level)] || "").replace(/^\S+\s/, ""))} bir soru daha</button>
+        </div></div>` : ""}
   </div>`;
   mathify(box);
   const inp = $("#stepIn"); if (inp) { inp.focus({ preventScroll: true }); inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); solveAct("check"); } }; }
@@ -164,11 +168,26 @@ async function finishProblem() {
   } catch (e) { /* kayıt başarısızsa çözüm yine de devam etsin */ }
 }
 
+/** Add one more question at the level just solved, right after the last question of that level. */
+async function moreLessonQuestion(p) {
+  if (L.busy) return;
+  L.busy = true;
+  const q = await moreQuestion(L.lesson.topic_id, p.level, L.lesson.problems.map((x) => x.id), $("[data-lact=more]"));
+  L.busy = false;
+  if (!q) return;
+  const list = L.lesson.problems, level = lvl(p.level);
+  let at = list.length;
+  for (let i = list.length - 1; i >= 0; i--) if (lvl(list[i].level) === level) { at = i + 1; break; }
+  list.splice(at, 0, q);
+  L.pi = at; resetSolve(); renderLesson(); $("#ls-solve").scrollIntoView({ behavior: "smooth" });
+}
+
 function solveAct(act) {
   const p = L.lesson.problems[L.pi], s = (p.steps || [])[L.step];
   const t = (L.track[L.step] = L.track[L.step] || { tries: 0 });
   if (act === "hint") { t.hint = true; return renderSolve(); }
   if (act === "next") { L.pi++; resetSolve(); renderLesson(); $("#ls-solve").scrollIntoView({ behavior: "smooth" }); return; }
+  if (act === "more") { moreLessonQuestion(p); return; }
   if (!s) return;
   if (act === "check") {
     const v = ($("#stepIn") || {}).value || "";

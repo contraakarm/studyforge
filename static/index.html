@@ -34,6 +34,7 @@
   <script defer src="photos.js"></script>
   <script defer src="figures.js"></script>
   <script defer src="lessons.js"></script>
+  <script defer src="finals.js"></script>
   <script src="auth.js"></script>
   <script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </head>
@@ -49,6 +50,7 @@
     <nav id="tabs" class="flex flex-col gap-0.5 px-2 text-sm whitespace-nowrap">
       <button data-tab="library" class="tab"><span class="ti">📚</span> <span class="tl">Kütüphane</span><span class="tls">Kütüphane</span></button>
       <button data-tab="lesson" class="tab"><span class="ti">📖</span> <span class="tl">Konu Anlatımı</span><span class="tls">Anlatım</span></button>
+      <button data-tab="final" class="tab"><span class="ti">🎯</span> <span class="tl">Final Hazırlık</span><span class="tls">Final</span></button>
       <button data-tab="cards" class="tab"><span class="ti">🧠</span> <span class="tl">Flashcards</span><span class="tls">Flashcards</span></button>
       <button data-tab="practice" class="tab"><span class="ti">🧮</span> <span class="tl">Pratik</span><span class="tls">Pratik</span></button>
       <button data-tab="exam" class="tab"><span class="ti">📝</span> <span class="tl">Sınav</span><span class="tls">Sınav</span></button>
@@ -63,7 +65,7 @@
     </div>
   </aside>
 
-  <div class="flex-1 min-w-0 flex flex-col">
+  <div class="flex-1 min-w-0 min-h-0 flex flex-col">
   <!-- Top bar -->
   <header id="topbar" class="flex items-center gap-4 px-6 h-16 shrink-0">
     <span class="mobile-only sf-logo w-8 h-8 text-sm shrink-0">SF</span>
@@ -109,6 +111,7 @@
 
     <!-- FLASHCARDS -->
     <section id="tab-lesson" class="tabpane h-full overflow-auto p-4 md:p-8 hidden"><div id="lessonView"></div></section>
+    <section id="tab-final" class="tabpane h-full overflow-auto p-4 md:p-8 hidden"><div id="finalView"></div></section>
     <section id="tab-cards" class="tabpane h-full overflow-auto p-8 hidden">
       <div class="max-w-3xl mx-auto">
         <div class="flex flex-wrap items-center gap-3 mb-5">
@@ -145,6 +148,7 @@
       <aside class="w-80 shrink-0 border-r border-white/5 flex flex-col">
         <div class="p-3 grid gap-2">
           <select id="probTopic" class="field w-full"></select>
+          <div id="probLevels" class="flex flex-wrap gap-1 text-xs"></div>
           <details id="genBox" class="card px-3 py-2">
             <summary class="cursor-pointer text-sm font-semibold text-indigo-200">⚡ Yeni soru üret (çevrimdışı)</summary>
             <div class="grid gap-2 mt-2">
@@ -177,6 +181,12 @@
         <div class="card p-5 grid gap-3 self-start">
           <label class="text-sm">Soru sayısı <input id="exCount" type="number" min="1" max="40" value="8" class="field w-full mt-1"></label>
           <label class="text-sm">Süre (dakika) <input id="exMinutes" type="number" min="1" max="240" value="30" class="field w-full mt-1"></label>
+          <div class="text-sm">Seviye
+            <div class="grid gap-1 mt-1">
+              <label class="radio"><input type="checkbox" data-exl="beginner" checked> 🟢 Beginner</label>
+              <label class="radio"><input type="checkbox" data-exl="intermediate" checked> 🟡 Intermediate</label>
+              <label class="radio"><input type="checkbox" data-exl="advanced" checked> 🔴 Advanced</label>
+            </div></div>
           <label class="text-sm">Yeni üretilmiş soru ekle <input id="exFresh" type="number" min="0" max="20" value="3" class="field w-full mt-1"></label>
           <button id="examStart" class="btn-primary">▶ Sınavı başlat</button>
           <div id="examHistory" class="text-xs text-slate-400"></div>

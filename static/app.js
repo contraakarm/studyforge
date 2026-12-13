@@ -6,7 +6,26 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const KIND_TR = { definition: "Tanım", law: "Yasa / İlke", equation: "Formül", example: "Örnek", note: "Not" };
 
 const state = { tab: "library", lib: [], topicId: null, topic: null, kindFilter: "all", platform: "", topicView: "items",
-  cards: [], cardIdx: 0, problems: [], probIdx: 0, stepShown: 0 };
+  cards: [], cardIdx: 0, problems: [], allProblems: [], probIdx: 0, stepShown: 0, levelFilter: "all" };
+
+// question difficulty (Beginner / Intermediate / Advanced); old data may still say kolay / orta / zor
+const LEVELS = ["beginner", "intermediate", "advanced"];
+const LEVEL_TXT = { beginner: "🟢 Beginner", intermediate: "🟡 Intermediate", advanced: "🔴 Advanced" };
+const LEVEL_OLD = { kolay: "beginner", orta: "intermediate", zor: "advanced" };
+const lvl = (l) => LEVEL_OLD[l] || l;
+function levelTag(l) { l = lvl(l); return LEVEL_TXT[l] ? `<span class="level-tag level-${l}">${LEVEL_TXT[l]}</span>` : ""; }
+
+/** “One more question” at a level: from the shared pool if there is an unused one, otherwise the AI writes it. */
+async function moreQuestion(topicId, level, exclude, btn) {
+  const label = btn ? btn.innerHTML : "";
+  if (btn) { btn.disabled = true; btn.innerHTML = "⏳ Soru hazırlanıyor…"; }
+  try {
+    const r = await api("/api/problems/more", { method: "POST", json: { topic_id: topicId, level: lvl(level), exclude } });
+    toast(r.source === "ai" ? "🤖 Yeni bir soru yazıldı ve havuza eklendi" : "📚 Havuzdan yeni bir soru geldi");
+    return r.problem;
+  } catch (e) { toast(esc(e.message), "err"); return null; }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = label; } }
+}
 
 // ------------------------------------------------------------------ helpers
 async function api(path, opts = {}) {
@@ -110,6 +129,7 @@ function setTab(name) {
   if (name === "exam") renderExamSetup();
   if (name === "tools") initTools();
   if (name === "lesson") openLessonsTab();
+  if (name === "final") openFinalTab();
 }
 
 // ------------------------------------------------------------------ library
@@ -166,7 +186,8 @@ function renderTopic() {
           <div class="text-xs font-semibold tracking-widest text-indigo-300 uppercase">${esc(t.icon)} ${esc(t.course)}</div>
           <h1 class="text-2xl md:text-3xl font-bold text-white mt-1 break-words">${esc(t.title)}</h1>
           <p class="text-slate-400 mt-2 max-w-3xl">${esc(t.summary || "")}</p>
-          <div class="text-xs text-slate-500 mt-2">Kaynak: ${esc(t.source_file || "-")} · ${t.photo_count ? t.photo_count + " fotoğraf" : t.slides.length + " slayt"} · ${t.items.length} öğe · ${t.flashcard_count} kart · ${t.problem_count} soru${t.mine ? ` · <span class="text-amber-300">🔒 Sadece sen görüyorsun</span>` : ""}${t.level ? ` · <span class="level-${t.level}">📊 Zorluk: ${esc(t.level)}</span>` : ""}</div>
+          ${t.lesson ? `<button class="lesson-link mt-3" data-act="lesson" title="Bu notlar bu haftanın konusu">📖 ${esc(t.lesson.course || "")}${t.lesson.week ? ` · Hafta ${t.lesson.week}` : ""} · <b>${esc(t.lesson.title)}</b> <span class="opacity-70">→ Konu anlatımını aç</span></button>` : ""}
+          <div class="text-xs text-slate-500 mt-2">Kaynak: ${esc(t.source_file || "-")} · ${t.photo_count ? t.photo_count + " fotoğraf" : t.slides.length + " slayt"} · ${t.items.length} öğe · ${t.flashcard_count} kart · ${t.problem_count} soru${t.mine ? ` · <span class="text-amber-300">🔒 Sadece sen görüyorsun</span>` : ""}${t.level ? ` · 📊 Zorluk: ${levelTag(t.level)}` : ""}</div>
         </div>
         <div class="topic-actions flex flex-col gap-2 shrink-0">
           <button class="btn-primary" data-act="study">🧠 Kartları çalış</button>
@@ -268,14 +289,27 @@ function shuffleCards() { for (let i = state.cards.length - 1; i > 0; i--) { con
 // ------------------------------------------------------------------ practice
 async function loadProblems() {
   const tid = $("#probTopic").value;
-  state.problems = await api("/api/problems" + (tid ? `?topic_id=${tid}` : ""));
-  state.probIdx = Math.min(state.probIdx, Math.max(0, state.problems.length - 1));
-  renderProbList(); renderProblem();
+  state.allProblems = await api("/api/problems" + (tid ? `?topic_id=${tid}` : ""));
+  applyLevelFilter();
+}
+/** Practice list = the loaded questions at the chosen level, Beginner first. */
+function applyLevelFilter(keepIdx = true) {
+  const f = state.levelFilter;
+  const rank = (p) => LEVELS.indexOf(lvl(p.level));
+  state.problems = state.allProblems.filter((p) => f === "all" || lvl(p.level) === f)
+    .map((p, i) => [p, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  state.probIdx = keepIdx ? Math.min(state.probIdx, Math.max(0, state.problems.length - 1)) : 0;
+  renderLevelChips(); renderProbList(); renderProblem();
+}
+function renderLevelChips() {
+  const n = (l) => state.allProblems.filter((p) => l === "all" || lvl(p.level) === l).length;
+  $("#probLevels").innerHTML = ["all", ...LEVELS].map((l) => `<button class="chip ${state.levelFilter === l ? "on" : ""}" data-lvl="${l}">${l === "all" ? "Tümü" : LEVEL_TXT[l]} ${n(l)}</button>`).join("");
 }
 function renderProbList() {
   $("#probList").innerHTML = state.problems.map((p, i) => `<div class="tree-topic ${i === state.probIdx ? "active" : ""}" data-prob="${i}">
       <span class="text-xs text-slate-500 w-5">${i + 1}</span><span class="flex-1 truncate">${esc(p.title)}</span>
-      ${p.origin === "ai" ? `<span title="AI">🤖</span>` : ""}</div>`).join("") || `<div class="p-3 text-slate-500 text-sm">Soru yok. AI Köprüsü ile soru paketi içe aktarabilirsin.</div>`;
+      <span class="level-dot level-${lvl(p.level)}" title="${esc(LEVEL_TXT[lvl(p.level)] || "")}"></span>
+      ${p.origin === "ai" ? `<span title="AI">🤖</span>` : ""}</div>`).join("") || `<div class="p-3 text-slate-500 text-sm">${state.allProblems.length ? "Bu seviyede soru yok. Başka bir seviye seç." : "Soru yok. AI Köprüsü ile soru paketi içe aktarabilirsin."}</div>`;
 }
 function renderProblem() {
   const p = state.problems[state.probIdx];
@@ -285,12 +319,15 @@ function renderProblem() {
       <button class="mobile-only btn-ghost mb-3" data-act="probback">← Sorular</button>
       <div class="text-xs font-semibold tracking-widest text-indigo-300 uppercase">${esc(p.topic)} · Açı modu: ${esc(p.angle_mode || "Deg")}</div>
       <h1 class="text-2xl font-bold text-white mt-1">${esc(p.title)}</h1>
+      <div class="mt-2">${levelTag(p.level)}</div>
       <div class="card p-5 mt-4 text-[1.02rem] leading-relaxed text-slate-100 select-text" id="pq">${esc(p.question)}</div>
+      ${window.problemFig ? problemFig(p.pool_key, p.title) : ""}
       ${p.given && p.given.length ? `<div class="flex flex-wrap gap-2 mt-3">${p.given.map((g) => `<span class="chip">${esc(g)}</span>`).join("")}</div>` : ""}
-      <div class="flex items-center gap-2 mt-6">
+      <div class="flex flex-wrap items-center gap-2 mt-6">
         <button class="btn-primary" id="nextStep">▶ Sonraki adım (N)</button>
         <button class="btn-ghost" id="allSteps">Tümünü göster (A)</button>
         <button class="btn-ghost" id="resetSteps">↺ Sıfırla</button>
+        <button class="btn-ghost" id="moreProb" title="Aynı konu ve seviyede yeni bir soru">➕ ${esc((LEVEL_TXT[lvl(p.level)] || "").replace(/^\S+\s/, ""))} bir soru daha</button>
         <span class="ml-auto text-xs text-slate-500" id="stepCounter"></span>
         ${p.origin === "ai" ? `<button class="admin-only btn-xs" id="delProb">🗑 Sil</button>` : ""}
       </div>
@@ -422,7 +459,7 @@ async function doUpload(ev) {
       status(`⏳ ${f.name} ayrıştırılıyor…`);
       const r = await api("/api/upload", { method: "POST", body: fd });
       const ai = await analyzeDoc(r.topic_id, status);
-      if (ai) { toast(aiSummary(ai.title || r.title, ai.counts)); last = r; continue; }
+      if (ai) { toast(aiSummary(ai.title || r.title, ai.counts, ai.lesson)); last = r; continue; }
       const c = r.counts;
       toast(`✅ <b>${esc(r.title)}</b>: ${c.pages} sayfa · ${c.equation || 0} formül · ${c.definition || 0} tanım · ${c.law || 0} yasa · ${c.example || 0} örnek · ${c.flashcards} kart`);
       last = r;
@@ -474,7 +511,7 @@ function bind() {
     if (act === "aidoc") {
       toast("🤖 Yapay zekâ dokümanı inceliyor… (1-3 dk, sayfayı kapatma)");
       const r = await analyzeDoc(state.topicId);
-      if (r) { toast(aiSummary(r.title, r.counts)); await loadLibrary(); }
+      if (r) { toast(aiSummary(r.title, r.counts, r.lesson)); await loadLibrary(); }
     }
     if (act === "back") $("#tab-library").classList.remove("detail");
     if (act === "delete" && confirmDelete()) { await api(`/api/topics/${state.topicId}`, { method: "DELETE" }); state.topicId = null; toast("Konu silindi"); loadLibrary(); }
@@ -516,12 +553,26 @@ function bind() {
   };
   // practice
   $("#probTopic").onchange = () => { state.probIdx = 0; loadProblems(); };
+  $("#probLevels").onclick = (e) => { const b = e.target.closest("[data-lvl]"); if (b) { state.levelFilter = b.dataset.lvl; applyLevelFilter(false); } };
   $("#probList").onclick = (e) => { const p = e.target.closest("[data-prob]"); if (p) { state.probIdx = +p.dataset.prob; renderProbList(); renderProblem(); $("#tab-practice").classList.add("detail"); $("#probView").scrollTop = 0; } };
   $("#probView").addEventListener("click", (e) => { if (e.target.closest("[data-act=probback]")) $("#tab-practice").classList.remove("detail"); });
   $("#probView").addEventListener("click", async (e) => {
     if (e.target.id === "nextStep") nextStep();
     if (e.target.id === "allSteps") { state.stepShown = 999; updateSteps(); }
     if (e.target.id === "resetSteps") { state.stepShown = 0; updateSteps(); }
+    const more = e.target.closest("#moreProb");
+    if (more) {
+      const p = state.problems[state.probIdx];
+      const tid = +$("#probTopic").value || (!p.pool && p.topic_id);
+      if (!tid) return toast("Önce soldan bir konu seç", "err");
+      const q = await moreQuestion(tid, p.level, state.allProblems.map((x) => x.id), more);
+      if (!q) return;
+      state.allProblems.push(q);
+      applyLevelFilter();
+      state.probIdx = Math.max(0, state.problems.findIndex((x) => x.id === q.id));
+      renderProbList(); renderProblem();
+      return;
+    }
     if (e.target.id === "delProb" && confirmDelete()) { await api(`/api/problems/${state.problems[state.probIdx].id}`, { method: "DELETE" }); loadProblems(); }
   });
   $("#casioExpr").oninput = casioLive;

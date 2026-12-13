@@ -9,3 +9,6 @@ __pycache__/
 .env.*
 *.sqlite3
 *.db
+
+# PyCharm settings (data source files can hold database passwords)
+.idea/

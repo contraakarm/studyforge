@@ -996,6 +996,156 @@ LIVE.kepler = (el) => {
   animate(el, (dt) => { M = (M + dt * 2 * Math.PI / 9) % (2 * Math.PI); draw(); });
 };
 
+// ================================================================== QUESTION FIGURES (final topics)
+// Keyed by lesson pool_key and question title. They draw the setup only, never the answer.
+const car = (x, y, w, label, c = K.body) => rc(x, y - 26, w, 22, c) + ci(x + w * 0.22, y - 3, 6, K.dim, K.mute) +
+  ci(x + w * 0.78, y - 3, 6, K.dim, K.mute) + tx(x + w / 2, y - 11, label, K.text, { s: 12 });
+const ball = (x, y, r, label, c = K.mint) => ci(x, y, r, c === K.mint ? "rgba(94,234,212,.22)" : "rgba(251,191,36,.2)", c, 2) + tx(x, y + 4, label, K.text, { s: 11 });
+const dimV = (x, y1, y2, label, c = K.mute) => ar(x, (y1 + y2) / 2, x, y1, c, 1.3, 6) + ar(x, (y1 + y2) / 2, x, y2, c, 1.3, 6) +
+  tx(x + 6, (y1 + y2) / 2 + 4, label, K.text, { a: "start", s: 12 });
+const dimH = (x1, x2, y, label, c = K.mute) => ar((x1 + x2) / 2, y, x1, y, c, 1.3, 6) + ar((x1 + x2) / 2, y, x2, y, c, 1.3, 6) +
+  tx((x1 + x2) / 2, y - 6, label, K.text, { s: 12 });
+const pivot = (x, y) => pa(`M${x} ${y} L${x - 10} ${y + 16} L${x + 10} ${y + 16} Z`, K.mute, 1.5, K.body);
+const disk = (cx, cy, R, c = K.mint) => ci(cx, cy, R, "rgba(94,234,212,.12)", c, 2) + ci(cx, cy, 3, K.text, K.text);
+const spin = (cx, cy, r, label) => arc(cx, cy, r, 200, 320, K.amber, 1.8) + arp(...pt(cx, cy, r, 320), 9, 50, K.amber, 1.8) +
+  tx(cx + r + 6, cy + r * 0.75, label, K.amber, { a: "start", s: 12 });
+const person = (x, y, s = 1, armsOut = true) => ci(x, y - 46 * s, 7 * s, K.body, K.text) + ln(x, y - 39 * s, x, y - 14 * s, K.text, 2) +
+  ln(x, y - 14 * s, x - 7 * s, y, K.text, 2) + ln(x, y - 14 * s, x + 7 * s, y, K.text, 2) +
+  (armsOut ? ln(x - 24 * s, y - 32 * s, x + 24 * s, y - 32 * s, K.text, 2) : ln(x - 6 * s, y - 34 * s, x - 6 * s, y - 22 * s, K.text, 2) + ln(x + 6 * s, y - 34 * s, x + 6 * s, y - 22 * s, K.text, 2));
+const ask = (x, y, s, o = {}) => tx(x, y, s, K.amber, Object.assign({ s: 12, b: 1 }, o));
+
+const PQ = {
+  "linear momentum and collisions": {
+    "Arabanın momentumu": () => fig("Momentum kütle × hızdır ve hızla aynı yöndedir.",
+      svg(360, 110, ground(10, 350, 82) + car(110, 80, 110, "1500 kg") + ar(226, 64, 300, 64, K.sky) + tx(263, 54, "v = 20 m/s", K.sky, { s: 12 }) + ask(180, 30, "p = ?"))),
+    "İtme ve hız değişimi": () => fig("Ortalama kuvvet × süre = itme = momentumdaki değişim.",
+      svg(360, 120, ground(10, 350, 92) + ball(150, 72, 20, "0.5 kg") + ar(70, 72, 126, 72, K.rose, 3) + tx(96, 60, "F = 200 N", K.rose, { s: 12 }) +
+        tx(96, 112, "Δt = 0.05 s", K.mute, { s: 12 }) + ask(250, 76, "Δv = ?"))),
+    "Yapışan arabalar: kaybolan enerji": () => fig("Yapışan çarpışmada momentum korunur, kinetik enerji korunmaz.",
+      svg(360, 178, tx(10, 18, "önce", K.mute, { a: "start", s: 12 }) + ground(10, 350, 72) + car(60, 70, 70, "2 kg") + ar(136, 52, 186, 52, K.sky) +
+        tx(161, 42, "6 m/s", K.sky, { s: 12 }) + car(210, 70, 90, "4 kg") + tx(255, 34, "duruyor", K.mute, { s: 11 }) +
+        tx(10, 108, "sonra (yapışık)", K.mute, { a: "start", s: 12 }) + ground(10, 350, 162) + car(110, 160, 70, "2 kg") + car(180, 160, 90, "4 kg") +
+        ar(276, 142, 320, 142, K.sky) + ask(298, 130, "v = ?"))),
+    "Esnek çarpışma": () => fig("Esnek çarpışmada hem momentum hem kinetik enerji korunur.",
+      svg(360, 178, tx(10, 18, "önce", K.mute, { a: "start", s: 12 }) + ground(10, 350, 72) + ball(100, 54, 14, "1") + ar(118, 54, 168, 54, K.sky) +
+        tx(143, 44, "4 m/s", K.sky, { s: 12 }) + ball(230, 50, 20, "3", K.amber) + tx(230, 92, "duruyor", K.mute, { s: 11 }) +
+        tx(10, 108, "sonra", K.mute, { a: "start", s: 12 }) + ground(10, 350, 162) + ball(120, 144, 14, "1") + ask(120, 124, "?") +
+        ball(260, 140, 20, "3", K.amber) + ar(284, 140, 330, 140, K.sky) + ask(307, 128, "v₂ = ?"))),
+    "Balistik sarkaç": () => fig("Saplanma anında momentum korunur; sonra blok yükselirken mekanik enerji korunur.",
+      svg(360, 190, ln(150, 14, 290, 14, K.mute, 2) + ln(190, 14, 190, 120, K.mute, 1.3) + ln(250, 14, 250, 120, K.mute, 1.3) + rc(180, 120, 80, 36) +
+        tx(220, 143, "2 kg", K.text, { s: 12 }) + ln(190, 14, 214, 92, K.dim, 1.2, "4 4") + ln(250, 14, 274, 92, K.dim, 1.2, "4 4") +
+        `<rect x="204" y="92" width="80" height="36" rx="4" fill="none" stroke="${K.dim}" stroke-dasharray="4 4"/>` +
+        rc(60, 134, 22, 8, K.amber, K.amber, 2) + ar(88, 138, 170, 138, K.amber) + tx(70, 124, "0.01 kg", K.mute, { s: 11 }) + ask(120, 168, "v = ?") +
+        dimV(300, 92, 120, "h = 0.2 m"))),
+    "İki boyutta yapışan cisimler": () => fig("x ve y yönlerinde momentum ayrı ayrı korunur.",
+      svg(360, 226, ball(70, 140, 16, "2 kg") + ar(90, 140, 170, 140, K.sky) + tx(130, 160, "5 m/s (doğu)", K.sky, { s: 12 }) +
+        ball(200, 205, 16, "3 kg", K.amber) + ar(200, 186, 200, 152, K.amber) + tx(212, 176, "4 m/s (kuzey)", K.amber, { a: "start", s: 12 }) +
+        ci(200, 140, 4, K.text, K.text) + ar(200, 140, 262, 76, K.text, 2.4) + ln(200, 140, 280, 140, K.dim, 1.2, "4 4") + arc(200, 140, 34, 0, 46, K.amber) +
+        ask(244, 132, "θ = ?", { a: "start" }) + ask(270, 66, "v = ?", { a: "start" }))),
+  },
+  "potential energy and conservation of energy": {
+    "Potential energy": () => fig("Yukarı kaldırılan cismin potansiyel enerjisi mgh kadar artar.",
+      svg(360, 170, ground(10, 350, 150) + rc(150, 126, 50, 22) + tx(175, 141, "2 kg", K.text, { s: 11 }) +
+        `<rect x="150" y="26" width="50" height="22" rx="4" fill="none" stroke="${K.mint}" stroke-dasharray="4 4"/>` + ar(175, 120, 175, 56, K.mint) +
+        dimV(240, 37, 137, "h = 15 m") + ask(100, 40, "ΔU = ?"))),
+    "Dropped stone": () => fig("Durgun hâlden düşen taş: kaybettiği potansiyel enerji kinetik enerjiye dönüşür.",
+      svg(360, 180, ground(10, 350, 160) + ci(150, 26, 9, K.body, K.text) + tx(130, 30, "v = 0", K.mute, { a: "end", s: 12 }) +
+        ln(150, 38, 150, 146, K.dim, 1.2, "4 4") + ci(150, 150, 9, "none", K.dim) + ar(166, 120, 166, 152, K.sky) + ask(176, 140, "v = ?", { a: "start" }) +
+        dimV(240, 26, 150, "h = 20 m"))),
+    "Roller coaster": () => {
+      const f = (x) => 150 - (100 * Math.exp(-(((x - 90) / 45) ** 2)) + 40 * Math.exp(-(((x - 250) / 40) ** 2)));
+      return fig("Sürtünme yoksa her noktada K + U aynıdır.",
+        svg(360, 180, ground(10, 350, 160) + pa(fpath(f, 20, 340, (t) => t, (y) => y), K.mute, 2.2) + rc(78, f(90) - 16, 24, 14, K.mint, K.mint, 3) +
+          tx(90, f(90) - 24, "30 m · 2 m/s", K.mint, { s: 12 }) + rc(238, f(250) - 16, 24, 14, K.amber, K.amber, 3) + ask(250, f(250) - 24, "12 m · v = ?") +
+          ln(90, f(90), 90, 160, K.dim, 1, "3 4") + ln(250, f(250), 250, 160, K.dim, 1, "3 4")));
+    },
+    "Ramp into a spring": () => fig("Rampadaki potansiyel enerji önce kinetik enerjiye, sonra yayın esneklik enerjisine dönüşür.",
+      svg(360, 160, ground(10, 350, 140) + wall(340, 100, 140) + pa("M20 40 Q70 138 160 140", K.mute, 2.2) + box(32, 50, 22, 16, -60, "", K.mint) +
+        tx(48, 34, "1.5 kg", K.mint, { a: "start", s: 11 }) + dimV(14, 46, 140, "") + tx(6, 96, "2 m", K.text, { a: "start", s: 12 }) +
+        spring(260, 340, 128, 8, 7) + rc(244, 118, 16, 20, K.body) + tx(300, 110, "k = 600 N/m", K.text, { s: 12 }) + ask(250, 100, "x = ?"))),
+    "Rough ramp": () => {
+      const A = [40, 150], B = [300, 150], T = [40, 150 - 260 * Math.tan(30 * D2R)];
+      return fig("Sürtünmeli eğik düzlem: sürtünme kuvvetinin yaptığı iş mekanik enerjiyi azaltır.",
+        svg(360, 175, pa(`M${A} L${B} L${T} Z`, K.mute, 1.8, K.body) + box(70, T[1] + 12, 30, 18, -30, "3 kg", K.mint) + arc(300, 150, 36, 150, 180, K.amber) +
+          tx(254, 144, "30°", K.amber, { s: 12 }) + tx(240, 70, "L = 5 m", K.text, { s: 12 }) + tx(240, 88, "μk = 0.2", K.mute, { s: 12 }) +
+          ask(300, 120, "v = ? (altta)", { a: "end" })));
+    },
+    "Bungee jump": () => fig("En alt noktada hız sıfırdır: düşülen yükseklik boyunca kaybolan mgh, ipte esneklik enerjisi olarak depolanır.",
+      svg(360, 230, rc(120, 14, 120, 12, K.body) + tx(180, 10, "köprü", K.mute, { s: 11 }) + pa("M180 26 L186 70 L174 110 L180 130", K.mint, 1.8) +
+        dimV(240, 26, 130, "15 m (gerilmemiş)") + pa("M180 130 L188 150 L172 170 L188 190 L180 205", K.amber, 1.8) + person(180, 225, 0.4, false) +
+        dimV(240, 130, 205, "x = ?", K.amber) + tx(120, 205, "70 kg", K.text, { a: "end", s: 12 }) + tx(120, 222, "k = 200 N/m", K.mute, { a: "end", s: 12 }))),
+  },
+  "rotation of a rigid object about a fixed axis": {
+    "Disk energy": () => fig("Dönen diskin kinetik enerjisi ½Iω²; dolu disk için I = ½MR².",
+      svg(360, 160, disk(160, 80, 60) + ln(160, 80, 220, 80, K.text, 1.4) + tx(190, 74, "R = 0.3 m", K.text, { s: 12 }) + spin(160, 80, 70, "ω = 20 rad/s") +
+        tx(160, 112, "M = 2 kg", K.mute, { s: 12 }))),
+    "Rod about its end": () => fig("Uçtan geçen eksen: paralel eksen teoremi I = I_cm + Md².",
+      svg(360, 150, rc(50, 70, 260, 12, K.body) + ci(56, 76, 6, K.text, K.text) + tx(56, 104, "eksen", K.mute, { s: 11 }) +
+        ar(304, 140, 304, 86, K.rose, 2.6) + tx(314, 124, "F = 15 N", K.rose, { a: "start", s: 12 }) + dimH(56, 304, 56, "L = 2 m, M = 3 kg") +
+        ask(120, 130, "I = ?  α = ?"))),
+    "Spinning a disk": () => fig("Kenara teğet kuvvet tork verir: τ = FR = Iα.",
+      svg(360, 170, disk(150, 86, 60) + ln(150, 86, 150, 26, K.text, 1.4) + tx(156, 58, "R = 0.5 m", K.text, { a: "start", s: 12 }) +
+        ar(150, 26, 250, 26, K.rose, 2.6) + tx(250, 18, "F = 40 N", K.rose, { a: "end", s: 12 }) + tx(150, 166, "M = 10 kg", K.mute, { s: 12 }) +
+        ask(280, 100, "α = ?"))),
+    "Bucket on a windlass": () => fig("İp hem kovayı tutar hem silindiri döndürür: kova için Newton'un 2. yasası, silindir için τ = Iα, ve a = αR.",
+      svg(360, 200, ln(90, 30, 150, 30, K.mute, 2) + ln(120, 30, 120, 70, K.mute, 1.6) + disk(120, 70, 30) + tx(84, 68, "M = 6 kg", K.mute, { a: "end", s: 12 }) + tx(84, 84, "R = 0.2 m", K.mute, { a: "end", s: 12 }) +
+        ln(150, 70, 150, 150, K.text, 1.6) + rc(132, 150, 36, 30, K.body) + tx(150, 170, "2 kg", K.text, { s: 11 }) + ar(176, 156, 176, 190, K.sky) +
+        ask(186, 182, "a = ?", { a: "start" }) + ar(160, 140, 160, 112, K.mint, 1.8) + ask(166, 128, "T = ?", { a: "start" }) + dimV(250, 150, 190, "2 m düşüş"))),
+  },
+  "rolling motion and angular momentum": {
+    "Rolling speed": () => fig("Kaymadan yuvarlanma: merkezin hızı v = ωR.",
+      svg(360, 150, ground(10, 350, 130) + disk(170, 80, 50) + ln(170, 80, 170, 30, K.text, 1.3) + tx(176, 50, "R = 0.35 m", K.text, { a: "start", s: 12 }) +
+        spin(170, 80, 60, "ω = 20 rad/s") + ar(170, 80, 250, 80, K.sky) + ask(262, 84, "v = ?", { a: "start" }))),
+    "Sphere down an incline": () => {
+      const T = [40, 40], B = [320, 150];
+      return fig("Yuvarlanan cisim enerjisini öteleme ve dönme arasında paylaşır; bu yüzden kayan bir kutudan yavaştır.",
+        svg(360, 170, pa(`M${T} L${B} L${T[0]} ${B[1]} Z`, K.mute, 1.8, K.body) + ci(70, 34, 16, "rgba(94,234,212,.2)", K.mint, 2) +
+          dimV(24, 40, 150, "") + tx(30, 100, "3 m", K.text, { a: "start", s: 12 }) + ask(300, 130, "v = ?", { a: "end" })));
+    },
+    "Spinning skater": () => fig("Dış tork yokken açısal momentum korunur: I küçülünce ω büyür.",
+      svg(360, 150, person(100, 130, 1.4, true) + spin(100, 70, 46, "2 dev/s") + tx(100, 146, "I = 4 kg·m²", K.mute, { s: 12 }) +
+        ar(170, 80, 210, 80, K.mute, 1.6) + person(270, 130, 1.4, false) + spin(270, 70, 30, "") + ask(306, 52, "ω = ?", { a: "start" }) +
+        tx(270, 146, "I = 1.6 kg·m²", K.mute, { s: 12 }))),
+    "Bullet into a rod": () => fig("Çarpışma anında eksene göre açısal momentum korunur: mvr = I_toplam·ω.",
+      svg(360, 170, rc(170, 20, 12, 130, K.body) + ci(176, 85, 5, K.text, K.text) + tx(164, 89, "eksen (merkez)", K.mute, { a: "end", s: 11 }) +
+        rc(40, 26, 20, 7, K.amber, K.amber, 2) + ar(66, 29, 162, 29, K.amber) + tx(100, 18, "10 g · 300 m/s", K.amber, { s: 12 }) +
+        dimV(240, 20, 150, "L = 1.2 m, M = 2 kg") + ask(120, 130, "ω = ?"))),
+  },
+  "static equilibrium and elasticity": {
+    "Balancing a seesaw": () => fig("Denge: pivota göre torkların toplamı sıfır.",
+      svg(360, 150, ground(10, 350, 130) + pivot(180, 114) + rc(30, 108, 300, 8, K.body) + person(70, 108, 0.7) + tx(70, 50, "25 kg", K.text, { s: 12 }) +
+        person(290, 108, 0.95) + tx(290, 38, "45 kg", K.text, { s: 12 }) + dimH(70, 180, 128, "1.8 m") + dimH(180, 290, 128, "x = ?", K.amber))),
+    "Beam on two supports": () => fig("Hem kuvvetlerin toplamı hem torkların toplamı sıfır olmalı.",
+      svg(360, 160, rc(40, 90, 280, 10, K.body) + pivot(46, 100) + pivot(314, 100) + ar(46, 140, 46, 104, K.mint) + ar(314, 140, 314, 104, K.mint) +
+        ask(46, 154, "N₁ = ?") + ask(314, 154, "N₂ = ?") + person(133, 90, 0.8) + tx(133, 40, "50 kg", K.text, { s: 12 }) + ar(180, 100, 180, 128, K.rose, 1.8) +
+        tx(186, 124, "20 kg (orta)", K.rose, { a: "start", s: 11 }) + dimH(46, 133, 22, "2 m") + dimH(46, 314, 8, ""))),
+    "Steel wire": () => fig("Uzama ΔL = FL/(AY): uzun ve ince tel daha çok uzar.",
+      svg(360, 170, ln(140, 14, 220, 14, K.mute, 2) + ln(180, 14, 180, 120, K.text, 1.6) + rc(160, 120, 40, 26, K.body) + ar(180, 148, 180, 166, K.rose) +
+        tx(190, 162, "600 N", K.rose, { a: "start", s: 12 }) + dimV(110, 14, 120, "") + tx(100, 70, "3 m", K.text, { a: "end", s: 12 }) +
+        tx(196, 70, "A = 2 mm², Y = 2×10¹¹ Pa", K.mute, { a: "start", s: 11 }) + ask(260, 130, "ΔL = ?"))),
+    "Ladder against a wall": () => {
+      const F = [110, 170], W = [110 + 140 * Math.cos(60 * D2R) * 1.0, 170 - 140 * Math.sin(60 * D2R)], Wx = W[0] + 5;
+      return fig("Sürtünmesiz duvar sadece yatay kuvvet uygular; zeminde normal kuvvet ve sürtünme vardır.",
+        svg(360, 195, ground(30, 260, 170) + wall(Wx, 20, 170) + ln(...F, ...W, K.amber, 6) + arc(...F, 30, 0, 60, K.text) + tx(F[0] + 36, F[1] - 8, "60°", K.text, { a: "start", s: 12 }) +
+          ar(Wx, W[1], Wx - 50, W[1], K.mint) + tx(Wx - 54, W[1] - 8, "N_duvar", K.mint, { a: "end", s: 11 }) + ar(...F, F[0], F[1] - 50, K.mint) +
+          tx(F[0] - 6, F[1] - 54, "N", K.mint, { a: "end", s: 11 }) + ar(...F, F[0] + 44, F[1], K.rose) + tx(F[0] + 30, F[1] + 18, "f", K.rose, { s: 12 }) +
+          ar((F[0] + W[0]) / 2, (F[1] + W[1]) / 2, (F[0] + W[0]) / 2, (F[1] + W[1]) / 2 + 40, K.sky) + tx((F[0] + W[0]) / 2 + 6, (F[1] + W[1]) / 2 + 40, "15 kg · g", K.sky, { a: "start", s: 11 }) +
+          ask(300, 60, "μs (en az) = ?")));
+    },
+    "Wrench torque": () => fig("Kuvvet kola dik ise tork τ = rF.",
+      svg(360, 130, ci(80, 70, 14, K.body, K.text) + tx(80, 104, "cıvata", K.mute, { s: 11 }) + rc(90, 64, 200, 12, K.body) + ar(280, 120, 280, 82, K.rose, 2.6) +
+        tx(290, 110, "80 N", K.rose, { a: "start", s: 12 }) + dimH(80, 280, 50, "r = 0.25 m") + ask(160, 112, "τ = ?"))),
+    "Sign on a hinged beam": () => {
+      const H = [50, 170], E = [290, 170], Cw = [50, 170 - 240 * Math.tan(30 * D2R)];
+      return fig("Menteşeye göre tork alınırsa menteşe kuvveti denklemden düşer; önce ip gerilmesi bulunur.",
+        svg(360, 248, wall(44, 20, 240) + rc(50, 164, 240, 12, K.body) + ci(...H, 5, K.text, K.text) + ln(...Cw, E[0], E[1], K.mint, 1.6) +
+          arc(...E, 40, 180, 150, K.amber) + tx(E[0] - 50, E[1] - 6, "30°", K.amber, { s: 12 }) + ask(170, Cw[1] + 50, "T = ?") +
+          ln(286, 176, 286, 196, K.text, 1.3) + rc(256, 196, 60, 30, K.body) + tx(286, 216, "25 kg", K.text, { s: 11 }) + dimH(50, 290, 242, "2 m, 10 kg") +
+          ask(64, 200, "menteşe = ?", { a: "start" })));
+    },
+  },
+};
+
 // ================================================================== public API
 const CSS = `.fig{margin:1rem 0 .25rem;padding:.75rem .75rem .6rem;border-radius:.9rem;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07)}
 .fig-svg{width:100%;height:auto;max-height:360px;max-width:640px;margin:0 auto;display:block;user-select:none;-webkit-user-select:none}
@@ -1012,12 +1162,22 @@ window.lessonFig = (lesson, section) => {
   if (!f) return "";
   try { return f(); } catch (e) { console.warn("figure", section.title, e); return ""; }
 };
-window.initLessonFigs = (root) => {
+function figCss() {
   if (!document.getElementById("fig-css")) { const st = document.createElement("style"); st.id = "fig-css"; st.textContent = CSS; document.head.appendChild(st); }
+}
+window.initLessonFigs = (root) => {
+  figCss();
   (root || document).querySelectorAll("[data-live]").forEach((el) => {
     if (el._fig) return; el._fig = 1;
     try { LIVE[el.dataset.live] && LIVE[el.dataset.live](el); } catch (e) { console.warn("live figure", el.dataset.live, e); }
   });
 };
+window.problemFig = (poolKey, title) => {
+  const f = (PQ[poolKey || ""] || {})[title || ""];
+  if (!f) return "";
+  figCss();
+  try { return f(); } catch (e) { console.warn("question figure", title, e); return ""; }
+};
 window.__FIGS = FIGS; // for the preview/test page
+window.__PQ = PQ;
 })();

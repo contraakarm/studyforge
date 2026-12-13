@@ -326,6 +326,32 @@
     });
   }
 
+  /* ---------- girişler: hangi IP, hangi cihaz (hesap paylaşımını görmek için) ---------- */
+  function loginCell(s) {
+    if (!s) return `<span class="text-slate-500">—</span>`;
+    const warn = s.shared ? "text-amber-300" : "text-slate-300";
+    return `<button data-logins class="${warn} hover:underline text-left" title="Girişleri göster">
+      ${s.shared ? "⚠️ " : ""}${s.devices} cihaz · ${s.ips} IP${s.open ? ` · ${s.open} açık` : ""}<br>
+      <span class="text-slate-500">${E(s.last_device)} · ${E(s.last_ip || "?")}</span></button>`;
+  }
+
+  async function toggleLogins(b) {
+    const tr = b.closest("tr"), next = tr.nextElementSibling;
+    if (next && next.dataset.loginsOf) { next.remove(); return; }
+    let rows;
+    try { rows = await call(`/api/admin/users/${tr.dataset.id}/logins`); } catch (e) { note(e.message, true); return; }
+    const row = document.createElement("tr");
+    row.dataset.loginsOf = tr.dataset.id;
+    row.innerHTML = `<td colspan="7" class="pb-3"><div class="rounded-lg bg-white/[0.03] border border-white/10 p-2 overflow-x-auto">
+      ${rows.length ? `<table class="w-full text-xs"><thead class="text-slate-500 text-left"><tr><th class="py-1">Zaman</th><th>IP</th><th>Cihaz</th><th>Oturum</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr class="border-t border-white/5" title="${E(r.ua)}"><td class="py-1 text-slate-400">${fmt(r.at + "Z")}</td>
+          <td class="font-mono text-slate-300">${E(r.ip || "?")}</td><td class="text-slate-300">${E(r.device)}</td>
+          <td>${r.open ? `<span class="text-emerald-300">açık</span>` : `<span class="text-slate-500">kapalı</span>`}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="text-xs text-slate-500">Bu özellik eklendiğinden beri giriş yok.</p>`}
+      <p class="text-[11px] text-slate-500 mt-1">Son 90 gün tutulur. Aynı anda 3+ cihazda açık ya da 30 günde 3+ farklı cihaz → ⚠️. Şifre sıfırlamak bütün açık oturumları kapatır.</p></div></td>`;
+    tr.after(row);
+  }
+
   async function adminModal() {
     const m = modal("adminModal", "🛡️ Yönetici Paneli", `
       <form id="addUser" class="grid grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 items-center mb-5">
@@ -356,16 +382,20 @@
     async function render() {
       let users;
       try { users = await call("/api/admin/users"); } catch (e) { q("#userList", m).textContent = e.message; return; }
+      const shared = users.filter((u) => u.logins && u.logins.shared);
       q("#userList", m).innerHTML = `
+        ${shared.length ? `<div class="mb-3 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+          ⚠️ Paylaşılıyor olabilir: ${shared.map((u) => "@" + E(u.username)).join(", ")}. Satırdaki cihaz bilgisine tıklayıp girişlere bak.</div>` : ""}
         <table class="w-full">
           <thead class="text-xs text-slate-400 text-left"><tr>
-            <th class="py-2">Kullanıcı</th><th>Rol</th><th>Durum</th><th>Son giriş</th><th>Kullanım</th><th class="text-right">İşlemler</th></tr></thead>
+            <th class="py-2">Kullanıcı</th><th>Rol</th><th>Durum</th><th>Son giriş</th><th>Cihaz / IP (30 gün)</th><th>Kullanım</th><th class="text-right">İşlemler</th></tr></thead>
           <tbody>${users.map((u) => `
             <tr class="border-t border-white/5" data-id="${u.id}">
               <td class="py-2.5"><div class="text-white">${E(u.display_name || u.username)}</div><div class="text-xs text-slate-400">@${E(u.username)}${u.id === me.id ? " · sen" : ""}</div></td>
               <td>${u.role === "admin" ? `<span class="text-amber-300">Yönetici</span>` : "Üye"}</td>
               <td>${u.active ? `<span class="text-emerald-300">Aktif</span>` : `<span class="text-rose-300">Dondurulmuş</span>`}</td>
               <td class="text-xs text-slate-400">${fmt(u.last_login)}</td>
+              <td class="text-xs whitespace-nowrap">${loginCell(u.logins)}</td>
               <td class="text-xs text-slate-400 whitespace-nowrap">${u.role === "admin" ? "sınırsız" : u.usage ? `${u.usage.used_mb} / ${u.usage.quota_mb} MB · ${u.usage.topics} konu<br>bugün ${u.usage.uploads_today} / ${u.usage.uploads_per_day} yükleme` : ""}</td>
               <td class="text-right space-x-1 whitespace-nowrap">${u.id === me.id ? `<span class="text-xs text-slate-500">—</span>` : `
                 <button data-act="toggle" class="${ghost}">${u.active ? "Dondur" : "Aktifleştir"}</button>
@@ -374,6 +404,7 @@
                 <button data-act="del" class="${ghost} text-rose-300">Sil</button>`}</td>
             </tr>`).join("")}</tbody>
         </table>`;
+      q("#userList", m).querySelectorAll("button[data-logins]").forEach((b) => b.addEventListener("click", () => toggleLogins(b)));
       q("#userList", m).querySelectorAll("button[data-act]").forEach((b) => b.addEventListener("click", async () => {
         const tr = b.closest("tr"), id = +tr.dataset.id, u = users.find((x) => x.id === id);
         try {

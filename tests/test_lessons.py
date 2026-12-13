@@ -64,7 +64,7 @@ def test_lesson_made_once_then_reused(client, monkeypatch):
 
     les = b.get(f"/api/lessons/{lid}").json()
     assert les["title"] == "İş, Güç ve Enerji" and len(les["formulas"]) == 2 and les["mistakes"] == ["Açıyı unutmak"]
-    assert [p["level"] for p in les["problems"]] == ["kolay", "zor"]
+    assert [p["level"] for p in les["problems"]] == ["beginner", "advanced"]
     p1 = les["problems"][0]
     assert p1["steps"][0]["value"] == 20 and p1["steps"][0]["hint"] == "Kuvvet çarpı yol"
     assert b.get("/api/lessons").json()["lessons"][0]["id"] == lid
