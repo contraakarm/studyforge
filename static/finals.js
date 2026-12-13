@@ -1,4 +1,4 @@
-/* StudyForge · created by cont — Final hazırlık: finalde çıkan konular, konu konu hazır olma, deneme sınavı */
+/* ThreeStudy · created by cont — Final hazırlık: finalde çıkan konular, konu konu hazır olma, deneme sınavı */
 const FIN = { data: null, course: null };
 
 const readyColor = (p) => (p >= 70 ? "bg-emerald-400" : p >= 35 ? "bg-amber-400" : "bg-rose-400");

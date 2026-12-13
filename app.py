@@ -52,7 +52,7 @@ def start_server(port: int) -> uvicorn.Server:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="StudyForge")
+    ap = argparse.ArgumentParser(description="ThreeStudy")
     ap.add_argument("--browser", action="store_true", help="tarayıcıda aç")
     ap.add_argument("--server", action="store_true", help="yalnızca sunucu (pencere yok)")
     ap.add_argument("--port", type=int, default=int(os.environ.get("STUDYFORGE_PORT", 8765)))
@@ -62,7 +62,7 @@ def main() -> None:
     url = f"http://127.0.0.1:{port}/static/index.html"
 
     if args.server:
-        print(f"StudyForge sunucusu: {url}")
+        print(f"ThreeStudy sunucusu: {url}")
         uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="info")
         return
 
@@ -74,7 +74,7 @@ def main() -> None:
             print("pywebview bulunamadı, tarayıcıda açılıyor. Kurulum: pip install pywebview")
             args.browser = True
         else:
-            webview.create_window("StudyForge", url, width=1360, height=880, min_size=(1000, 680),
+            webview.create_window("ThreeStudy", url, width=1360, height=880, min_size=(1000, 680),
                                   background_color="#0b0f19", text_select=True)
             webview.start(private_mode=False)
             server.should_exit = True
@@ -82,7 +82,7 @@ def main() -> None:
 
     import webbrowser
     webbrowser.open(url)
-    print(f"StudyForge çalışıyor: {url}  (kapatmak için Ctrl+C)")
+    print(f"ThreeStudy çalışıyor: {url}  (kapatmak için Ctrl+C)")
     try:
         while True:
             time.sleep(1)

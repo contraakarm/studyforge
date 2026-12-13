@@ -1,4 +1,4 @@
-/* StudyForge – fotoğraf yükleme (tahta / defter) + tarayıcıda ücretsiz yazı tanıma (Tesseract.js) */
+/* ThreeStudy – fotoğraf yükleme (tahta / defter) + tarayıcıda ücretsiz yazı tanıma (Tesseract.js) */
 const PHOTO_RE = /\.(png|jpe?g|webp|heic|heif|bmp|gif|tiff?)$/i;
 const isPhoto = (f) => PHOTO_RE.test(f.name) || (f.type || "").startsWith("image/");
 const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";

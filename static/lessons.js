@@ -1,4 +1,4 @@
-/* StudyForge · created by cont — Konu anlatımı + adım adım çözdürme + çalışma kaydı */
+/* ThreeStudy · created by cont — Konu anlatımı + adım adım çözdürme + çalışma kaydı */
 const LV = new Proxy({}, { get: (_, l) => LEVEL_TXT[lvl(l)] || "" });  // Beginner / Intermediate / Advanced
 const L = { lesson: null, pi: 0, step: 0, track: [], t0: 0, busy: false };
 

@@ -1,4 +1,4 @@
-# StudyForge App
+# ThreeStudy App
 
 Apple Silicon Mac'te **tamamen yerel ve çevrimdışı** çalışan ders çalışma masası. İngilizce mühendislik
 slaytlarını (Physics 1, General Chemistry 1, Mathematics…) yükle; formül, tanım, yasa ve örnek soruları
@@ -7,11 +7,11 @@ API anahtarı yok, internet gerekmez (KaTeX ve Tailwind `static/vendor` içinde 
 
 ## Kurulum (tek adım)
 ```bash
-cd StudyForge
+cd studyforge
 ./setup.sh          # .venv + bağımlılıklar + örnek PDF'ler + testler
 ./run.sh            # macOS penceresinde açar (pywebview)
 ./run.sh --browser  # tarayıcıda açar
-./build_mac_app.sh  # dist/StudyForge.app  (--install ile /Applications'a kopyalar)
+./build_mac_app.sh  # dist/ThreeStudy.app  (--install ile /Applications'a kopyalar)
 ```
 Gereksinim: Python 3.10+ (`brew install python@3.12`). macOS'un yerleşik 3.9'u yetmez.
 
@@ -76,8 +76,8 @@ Aynı kod tarayıcıdan da çalışır (Windows, Mac, telefon):
 - **iPad PDF**: konu seç → iPad 11″ (3:4) veya A4; sağda %33 ve altta %16 çizgili not alanı.
 
 ## Veri konumları (macOS)
-- Veritabanı ve yüklemeler: `~/Library/Application Support/StudyForge/`
-- PDF çıktıları: `~/Documents/StudyForge/Exports/`
+- Veritabanı ve yüklemeler: `~/Library/Application Support/ThreeStudy/`
+- PDF çıktıları: `~/Documents/ThreeStudy/Exports/`
 - Değiştirmek için: `STUDYFORGE_DATA`, `STUDYFORGE_EXPORTS` ortam değişkenleri.
 
 ## Notlar

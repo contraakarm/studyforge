@@ -1,4 +1,4 @@
-/* StudyForge – giriş ekranı, kullanıcı menüsü ve yönetici paneli */
+/* ThreeStudy – giriş ekranı, kullanıcı menüsü ve yönetici paneli */
 (function () {
   const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = (s, r = document) => r.querySelector(s);
@@ -34,8 +34,8 @@
     o.innerHTML = `
       <form id="authForm" class="w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-[#111615] p-7 shadow-2xl space-y-4">
         <div class="flex items-center gap-3">
-          <span class="grid place-items-center w-11 h-11 sf-logo w-11 h-11 rounded-xl">SF</span>
-          <div><div class="text-lg font-semibold text-white">StudyForge</div>
+          <img src="icon-192.png" alt="ThreeStudy" class="w-11 h-11 rounded-xl">
+          <div><div class="text-lg font-semibold text-white">ThreeStudy</div>
           <div class="text-xs text-slate-400">${setup ? "İlk kurulum: yönetici hesabını oluştur" : "Devam etmek için giriş yap"}</div></div>
         </div>
         ${setup ? `<input name="display_name" placeholder="Adın (isteğe bağlı)" class="${input}">` : ""}

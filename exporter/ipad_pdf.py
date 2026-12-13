@@ -124,7 +124,7 @@ class _Sheet(BaseDocTemplate):
         self.notes_w = self.page_w * notes_ratio
         self.bottom_h = self.page_h * bottom_ratio
         super().__init__(str(path), pagesize=page, leftMargin=self.margin, rightMargin=self.notes_w,
-                         topMargin=48, bottomMargin=self.bottom_h, title=title, author="StudyForge", **kw)
+                         topMargin=48, bottomMargin=self.bottom_h, title=title, author="ThreeStudy", **kw)
         frame = Frame(self.margin, self.bottom_h, self.page_w - self.margin - self.notes_w - 10,
                       self.page_h - self.bottom_h - 48, id="content", leftPadding=0, rightPadding=0,
                       topPadding=0, bottomPadding=6)
@@ -141,7 +141,7 @@ class _Sheet(BaseDocTemplate):
         canv.drawString(self.margin, H - 28, self.sheet_title[:70])
         canv.setFillColor(MUTED)
         canv.setFont(BODY_FONT, 8)
-        canv.drawRightString(W - self.margin, H - 28, f"StudyForge · {date.today():%d.%m.%Y} · p. {doc.page}")
+        canv.drawRightString(W - self.margin, H - 28, f"ThreeStudy · {date.today():%d.%m.%Y} · p. {doc.page}")
         # notes column (right)
         x0 = W - self.notes_w + 6
         canv.setStrokeColor(RULE)

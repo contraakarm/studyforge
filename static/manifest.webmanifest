@@ -1,6 +1,6 @@
 {
-  "name": "StudyForge",
-  "short_name": "StudyForge",
+  "name": "ThreeStudy",
+  "short_name": "ThreeStudy",
   "description": "Ders notu, formül kartları, pratik ve sınav · created by cont",
   "start_url": "/static/index.html",
   "scope": "/static/",

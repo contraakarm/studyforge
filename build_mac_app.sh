@@ -14,8 +14,8 @@ pip install --quiet "pyinstaller>=6.6"
 
 # Uygulama ikonu (iconutil ile .icns üretilir; başarısız olursa ikonsuz devam)
 ICON_ARGS=()
-if python tools/make_icon.py build/StudyForge.iconset >/dev/null 2>&1 && iconutil -c icns build/StudyForge.iconset -o build/StudyForge.icns 2>/dev/null; then
-  ICON_ARGS=(--icon build/StudyForge.icns)
+if python tools/make_icon.py build/ThreeStudy.iconset >/dev/null 2>&1 && iconutil -c icns build/ThreeStudy.iconset -o build/ThreeStudy.icns 2>/dev/null; then
+  ICON_ARGS=(--icon build/ThreeStudy.icns)
 fi
 
 rm -rf dist/StudyForge.app build/StudyForge

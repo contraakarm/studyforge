@@ -22,8 +22,8 @@ PHOTOS_PER_UPLOAD = _env("SF_MEMBER_PHOTOS", 20)
 UPLOADS_PER_DAY = _env("SF_MEMBER_UPLOADS_DAY", 15)
 QUOTA_MB = _env("SF_MEMBER_QUOTA_MB", 100)     # everything a member keeps stored
 # shared Gemini key (the admin's): defaults, changeable in the admin panel (site_settings table)
-AI_PER_DAY = _env("SF_MEMBER_AI_DAY", 5)         # readings per member per 24 h with the shared key
-SITE_AI_PER_DAY = _env("SF_SITE_AI_DAY", 60)     # all members together per 24 h; admins are never blocked
+AI_PER_DAY = _env("SF_MEMBER_AI_DAY", 25)        # AI uses per member per 24 h with the shared key
+SITE_AI_PER_DAY = _env("SF_SITE_AI_DAY", 500)    # all members together per 24 h; Google's free quota is the real ceiling (no billing → never charged)
 SITE_MB = _env("SF_SITE_LIMIT_MB", 400)        # whole site (Neon free = 512 MB) → stop member uploads before it's full
 
 SCHEMA = """

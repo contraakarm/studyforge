@@ -1,4 +1,4 @@
-/* StudyForge · created by cont (contraakarm) */
+/* ThreeStudy · created by cont (contraakarm) */
 (function () {
   var host = location.hostname;
   // Local Mac app / development: no guard (pywebview has no DevTools anyway).
@@ -12,7 +12,7 @@
     try {
       console.clear();
       console.log("%ccontraakarm", "font-size:96px;font-weight:900;color:#5eead4;text-shadow:0 4px 24px #0f766e");
-      console.log("%cStudyForge · created by cont", "font-size:16px;color:#94a3b8");
+      console.log("%cThreeStudy · created by cont", "font-size:16px;color:#94a3b8");
     } catch (e) {}
   }
 
@@ -24,7 +24,7 @@
       '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>contraakarm</title></head>' +
       '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#050707;overflow:hidden">' +
       '<div style="text-align:center"><div style="' + BIG + '">contraakarm</div>' +
-      '<div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#64748b">StudyForge · created by cont</div></div></body>';
+      '<div style="margin-top:18px;font:600 16px system-ui,sans-serif;color:#64748b">ThreeStudy · created by cont</div></div></body>';
     banner();
   }
 

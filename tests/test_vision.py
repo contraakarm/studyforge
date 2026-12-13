@@ -4,7 +4,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from core import vision
+from core import limits, vision
 from core.service import ocr_junk, pool_key
 
 FAKE = {
@@ -234,7 +234,7 @@ def test_shared_key_protection(client, monkeypatch):
         {"models": []} if "models?" in req.full_url else
         {"candidates": [{"content": {"parts": [{"text": json.dumps(FAKE)}]}}]}))
     d = client.get("/api/admin/ai-limits").json()
-    assert d["member_per_day"] == 5 and d["members"] == 0
+    assert d["member_per_day"] == limits.AI_PER_DAY == 25 and d["site_per_day"] == 500 and d["members"] == 0
     assert client.post("/api/admin/ai-limits", json={"member_per_day": 2, "site_per_day": 3}).json()["site_per_day"] == 3
     a, b = _member(client, "ayse"), _member(client, "bora")
     assert a.get("/api/admin/ai-limits").status_code == 403

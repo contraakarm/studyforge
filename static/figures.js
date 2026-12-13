@@ -1,4 +1,4 @@
-/* StudyForge · created by cont — Physics I lesson figures.
+/* ThreeStudy · created by cont — Physics I lesson figures.
    Hand-drawn inline SVG (no textbook figures, no images, no AI). Static diagrams + a few small interactive ones.
    Keyed by lesson pool_key and section title; lessons.js calls lessonFig(lesson, section) and initLessonFigs(root). */
 (() => {

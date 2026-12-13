@@ -1,4 +1,4 @@
-/* StudyForge v1.1 features: subtopics & formula cards, drag-and-drop anywhere, offline problem
+/* ThreeStudy v1.1 features: subtopics & formula cards, drag-and-drop anywhere, offline problem
    generator, timed exam simulation, interactive graph and unit converter. Uses helpers from app.js. */
 "use strict";
 

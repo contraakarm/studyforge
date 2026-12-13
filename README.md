@@ -1,6 +1,6 @@
-# StudyForge
+# ThreeStudy
 
-A free, self-hostable study desk for first-year engineering students. Upload lecture slides (PDF / PPTX / DOCX) or photos of the board, and StudyForge pulls out the formulas, definitions and laws, turns them into flashcards and step-by-step practice problems (with Casio fx-82MS key sequences), and builds timed mock exams.
+A free, self-hostable study desk for first-year engineering students. Upload lecture slides (PDF / PPTX / DOCX) or photos of the board, and ThreeStudy pulls out the formulas, definitions and laws, turns them into flashcards and step-by-step practice problems (with Casio fx-82MS key sequences), and builds timed mock exams.
 
 *Created by cont.* · Türkçe açıklama: [README.tr.md](README.tr.md)
 

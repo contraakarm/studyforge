@@ -155,7 +155,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
     except Exception as e:  # noqa: BLE001 - a bad seed must never stop the site
         print("builtin lessons:", e)
     # online: no public API map (/docs, /redoc, /openapi.json)
-    app = FastAPI(title="StudyForge", version="1.2.0",
+    app = FastAPI(title="ThreeStudy", version="1.2.0",
                   **({"docs_url": None, "redoc_url": None, "openapi_url": None} if WEB else {}))
     app.state.db = db
 
@@ -996,7 +996,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
             for old in config.export_dir().glob("*.pdf"):
                 if old.stat().st_mtime < datetime.now().timestamp() - 3600:
                     old.unlink(missing_ok=True)
-        out = config.export_dir() / f"StudyForge-{slug}-{e.page}-{datetime.now():%Y%m%d-%H%M%S}.pdf"
+        out = config.export_dir() / f"ThreeStudy-{slug}-{e.page}-{datetime.now():%Y%m%d-%H%M%S}.pdf"
         export_topics_pdf(topics, out, e.page, e.title, e.include_problems)
         return {"path": str(out), "name": out.name, "url": f"/api/exports/{out.name}"}
 
@@ -1036,7 +1036,7 @@ def create_app(db_path: str | Path | None = None, seed: bool = True, db_url: str
                     text = rjsmin.jsmin(text)
                 except Exception:  # noqa: BLE001 - fall back to the original file
                     pass
-                _min_cache[name] = ("/* StudyForge · created by cont (contraakarm) */\n" + text).encode("utf-8")
+                _min_cache[name] = ("/* ThreeStudy · created by cont (contraakarm) */\n" + text).encode("utf-8")
             return RawResponse(_min_cache[name], media_type="application/javascript",
                                headers={"Cache-Control": "no-cache"})
 
